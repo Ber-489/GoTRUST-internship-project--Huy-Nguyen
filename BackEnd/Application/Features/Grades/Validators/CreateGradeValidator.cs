@@ -1,0 +1,27 @@
+namespace EduPay.Application.Features.Grades.Validators;
+
+public sealed class CreateGradeValidator : AbstractValidator<CreateGradeCommand>
+{
+    private static readonly string[] AllowedStatuses = ["Hoạt động", "Không hoạt động"];
+
+    public CreateGradeValidator()
+    {
+        RuleFor(x => x.SchoolId)
+            .NotEmpty().WithMessage("Vui lòng chọn trường.");
+
+        RuleFor(x => x.Name)
+            .NotEmpty().WithMessage("Tên khối là bắt buộc.")
+            .MaximumLength(100).WithMessage("Tên khối không được vượt quá 100 ký tự.");
+
+        RuleFor(x => x.Description)
+            .MaximumLength(500).WithMessage("Mô tả không được vượt quá 500 ký tự.")
+            .When(x => !string.IsNullOrWhiteSpace(x.Description));
+
+        RuleFor(x => x.Status)
+            .Must(x => AllowedStatuses.Contains(x))
+            .WithMessage("Trạng thái không hợp lệ.");
+
+        RuleFor(x => x.AcademicYearId)
+            .NotEmpty().WithMessage("Vui lòng chọn năm học.");
+    }
+}

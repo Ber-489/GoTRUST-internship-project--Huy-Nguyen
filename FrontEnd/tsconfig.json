@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    /* Import alias used by shadcn/ui generator for Vite projects. */
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

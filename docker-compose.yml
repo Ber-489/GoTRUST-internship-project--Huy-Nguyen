@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: edupay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: edupay
+      POSTGRES_PASSWORD: edupay
+      POSTGRES_DB: edupay
+    ports:
+      - "5432:5432"
+    volumes:
+      - edupay_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: edupay-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  mongo:
+    image: mongo:7
+    container_name: edupay-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: edupay
+      MONGO_INITDB_ROOT_PASSWORD: edupay
+    ports:
+      - "27017:27017"
+    volumes:
+      - edupay_mongo:/data/db
+
+volumes:
+  edupay_pg:
+  edupay_mongo:
+
