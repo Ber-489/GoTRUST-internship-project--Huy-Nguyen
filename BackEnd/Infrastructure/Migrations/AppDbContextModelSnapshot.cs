@@ -29,6 +29,9 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -70,6 +73,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.ToTable("AcademicYears", "edupay");
                 });
@@ -381,6 +386,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PrimaryBranchId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PrincipalName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -614,6 +622,15 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", "edupay");
+                });
+
+            modelBuilder.Entity("EduPay.Domain.Entities.AcademicYear", b =>
+                {
+                    b.HasOne("EduPay.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EduPay.Domain.Entities.Branch", b =>

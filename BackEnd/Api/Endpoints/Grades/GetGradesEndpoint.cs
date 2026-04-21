@@ -16,7 +16,8 @@ public sealed class GetGradesEndpoint : ICarterModule
                 Search = request.Search,
                 Status = request.Status,
                 AcademicYearId = request.AcademicYearId,
-                SchoolId = request.SchoolId
+                SchoolId = request.SchoolId,
+                BranchId = request.BranchId
             }, cancellationToken);
             return Results.Ok(result);
         })
@@ -35,4 +36,5 @@ public sealed class GetGradesRequest
     public string? Status { get; set; }
     public Guid? AcademicYearId { get; set; }
     public Guid? SchoolId { get; set; }
+    public Guid? BranchId { get; set; }
 }

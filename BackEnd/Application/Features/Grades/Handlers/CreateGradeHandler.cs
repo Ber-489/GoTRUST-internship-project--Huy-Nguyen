@@ -11,14 +11,16 @@ public sealed class CreateGradeHandler : IRequestHandler<CreateGradeCommand, Gra
 
     public async Task<GradeDto> Handle(CreateGradeCommand request, CancellationToken cancellationToken)
     {
-        var schoolExists = await _db.Schools.AnyAsync(x => x.Id == request.SchoolId && !x.IsDeleted, cancellationToken);
-        if (!schoolExists)
-        {
-            throw new KeyNotFoundException("Không tìm thấy trường.");
-        }
+        var tenantSchoolId = await TenantSchoolIdResolver.ResolveTenantSchoolIdOrThrowAsync(
+            _db, request.BranchId, request.SchoolId, cancellationToken);
 
         var normalizedName = request.Name.Trim();
-        var academicYearExists = await _db.AcademicYears.AnyAsync(x => x.Id == request.AcademicYearId && x.SchoolId == request.SchoolId, cancellationToken);
+        var academicYearExists = await _db.AcademicYears.AnyAsync(
+            x => !x.IsDeleted
+                && x.Id == request.AcademicYearId
+                && x.SchoolId == tenantSchoolId
+                && (!request.BranchId.HasValue || request.BranchId.Value == Guid.Empty || x.BranchId == request.BranchId.Value),
+            cancellationToken);
         if (!academicYearExists)
         {
             throw new KeyNotFoundException("Không tìm thấy năm học.");
@@ -26,7 +28,7 @@ public sealed class CreateGradeHandler : IRequestHandler<CreateGradeCommand, Gra
 
         var exists = await _db.GradeLevels.AnyAsync(
             x => !x.IsDeleted
-                && x.SchoolId == request.SchoolId
+                && x.SchoolId == tenantSchoolId
                 && x.AcademicYearId == request.AcademicYearId
                 && x.Name.ToLower() == normalizedName.ToLower(),
             cancellationToken);
@@ -39,7 +41,7 @@ public sealed class CreateGradeHandler : IRequestHandler<CreateGradeCommand, Gra
         var entity = new GradeLevel
         {
             Id = Guid.NewGuid(),
-            SchoolId = request.SchoolId,
+            SchoolId = tenantSchoolId,
             Name = normalizedName,
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             Status = request.Status.Trim(),

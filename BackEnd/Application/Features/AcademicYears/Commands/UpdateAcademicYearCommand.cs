@@ -3,6 +3,9 @@ namespace EduPay.Application.Features.AcademicYears.Commands;
 public sealed class UpdateAcademicYearCommand : IRequest<AcademicYearDto>
 {
     public Guid Id { get; set; }
+
+    public Guid? BranchId { get; set; }
+
     public Guid SchoolId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }

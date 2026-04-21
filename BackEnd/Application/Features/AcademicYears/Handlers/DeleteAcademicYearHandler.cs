@@ -11,7 +11,7 @@ public sealed class DeleteAcademicYearHandler : IRequestHandler<DeleteAcademicYe
 
     public async Task Handle(DeleteAcademicYearCommand request, CancellationToken cancellationToken)
     {
-        var entity = await _db.AcademicYears.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        var entity = await _db.AcademicYears.FirstOrDefaultAsync(x => x.Id == request.Id && !x.IsDeleted, cancellationToken);
         if (entity is null)
         {
             throw new KeyNotFoundException("Không tìm thấy năm học.");

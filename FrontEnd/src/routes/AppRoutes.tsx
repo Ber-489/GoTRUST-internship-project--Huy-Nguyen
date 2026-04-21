@@ -1,4 +1,3 @@
-import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RequireAuth } from '@/components/layout/RequireAuth';
@@ -19,7 +18,6 @@ import { PlaceholderPage } from '@/pages/common/PlaceholderPage';
 import { ClassesImportCsvPage } from '@/pages/system/ClassesImportCsvPage';
 import { ClassesCreatePage } from '@/pages/system/ClassesCreatePage';
 import { StudentsImportExcelPage } from '@/pages/students/StudentsImportExcelPage';
-const ReportViewer = lazy(() => import('@/pages/reports/ReportViewer'));
 
 export function AppRoutes() {
   return (
@@ -81,14 +79,6 @@ export function AppRoutes() {
         <Route path="system/users" element={<PlaceholderPage />} />
         <Route path="system/config" element={<PlaceholderPage />} />
         <Route path="system/bank-accounts" element={<PlaceholderPage />} />
-        <Route
-          path="report"
-          element={
-            <Suspense fallback={<div>Đang tải trình xem báo cáo...</div>}>
-              <ReportViewer />
-            </Suspense>
-          }
-        />
       </Route>
 
       {/* Fallback */}

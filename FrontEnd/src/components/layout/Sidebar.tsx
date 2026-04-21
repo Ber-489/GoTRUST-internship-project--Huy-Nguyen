@@ -299,7 +299,7 @@ export function Sidebar() {
 
     return (
       <div
-        className={`h-screen border-r bg-white transition-all duration-300 ease-in-out ${collapsed ? "w-[56px]" : "w-[232px]"} flex flex-col`}
+        className={`h-full min-h-0 border-r bg-white transition-all duration-300 ease-in-out ${collapsed ? "w-[56px]" : "w-[232px]"} flex flex-col`}
       >
         {/* HEADER */}
         <div className={`flex items-center border-b gap-2 ${collapsed ? "justify-center p-2" : "p-3"}`}>

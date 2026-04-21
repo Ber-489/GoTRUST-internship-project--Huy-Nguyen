@@ -87,7 +87,7 @@ export function ClassesPage() {
         pageNumber: 1,
         pageSize: 100,
         academicYearId: selectedAcademicYearId ?? undefined,
-        schoolId: selectedBranchId ?? undefined,
+        branchId: selectedBranchId ?? undefined,
       }),
   });
 

@@ -24,7 +24,7 @@ export function AcademicYearsPage() {
   const queryClient = useQueryClient();
   const { data, refetch, isLoading } = useQuery({
     queryKey: ['academicYears', q, selectedBranchId],
-    queryFn: () => academicYearService.getAcademicYears({ q, schoolId: selectedBranchId || undefined }),
+    queryFn: () => academicYearService.getAcademicYears({ q, branchId: selectedBranchId || undefined }),
     placeholderData: keepPreviousData,
   });
   const items = data ?? [];
@@ -39,7 +39,7 @@ export function AcademicYearsPage() {
   });
 
   const create = useMutation({
-    mutationFn: () => academicYearService.createAcademicYear({ ...draft, schoolId: selectedBranchId || '' }),
+    mutationFn: () => academicYearService.createAcademicYear({ ...draft, branchId: selectedBranchId || '' }),
     onSuccess: async () => {
       toast.success('Đã thêm năm học');
       resetDraft();
@@ -56,7 +56,7 @@ export function AcademicYearsPage() {
   });
 
   const update = useMutation({
-    mutationFn: () => academicYearService.updateAcademicYear(editingId!, { ...draft, schoolId: selectedBranchId || '' }),
+    mutationFn: () => academicYearService.updateAcademicYear(editingId!, { ...draft, branchId: selectedBranchId || '' }),
     onSuccess: async () => {
       toast.success('Đã cập nhật năm học');
       resetDraft();

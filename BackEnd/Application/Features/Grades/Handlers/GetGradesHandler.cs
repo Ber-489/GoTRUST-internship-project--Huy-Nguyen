@@ -30,9 +30,11 @@ public sealed class GetGradesHandler : IRequestHandler<GetGradesQuery, Paginatio
             query = query.Where(x => x.Status == status);
         }
 
-        if (request.SchoolId.HasValue)
+        var tenantId = await TenantSchoolIdResolver.TryResolveTenantSchoolIdAsync(
+            _db, request.BranchId, request.SchoolId, cancellationToken);
+        if (tenantId.HasValue)
         {
-            query = query.Where(x => x.SchoolId == request.SchoolId.Value);
+            query = query.Where(x => x.SchoolId == tenantId.Value);
         }
 
         if (request.AcademicYearId.HasValue)

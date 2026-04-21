@@ -58,7 +58,7 @@ export function Topbar() {
     queryKey: ["topbar-academic-years", selectedBranchId],
     queryFn: () =>
       academicYearService.getAcademicYears({
-        schoolId: selectedBranchId || undefined,
+        branchId: selectedBranchId || undefined,
       }),
   });
   const years = yearsQuery.data ?? [];
@@ -89,16 +89,21 @@ export function Topbar() {
   });
   const schoolOptions = useMemo(() => {
     const school = schoolQuery.data?.school;
-    const branchItems = schoolQuery.data?.branches ?? [];
+    const branchItemsRaw = schoolQuery.data?.branches ?? [];
 
     if (!school) {
-      return branchItems;
+      return branchItemsRaw;
     }
+
+    const tenantId = school.id;
+    const primaryBranchId = school.primaryBranchId || tenantId;
+    // API includes the primary branch; the first row already represents it (same id).
+    const branchItems = branchItemsRaw.filter((b) => b.id !== primaryBranchId);
 
     return [
       {
-        id: school.id,
-        schoolId: school.id,
+        id: primaryBranchId,
+        schoolId: tenantId,
         name: school.name,
         code: school.code,
         branchType: school.schoolType,
@@ -111,12 +116,14 @@ export function Topbar() {
         teacherCount: school.teacherCount,
         classCount: school.classCount,
       },
-      ...branchItems.filter((branch) => branch.id !== school.id),
+      ...branchItems,
     ];
   }, [schoolQuery.data?.branches, schoolQuery.data?.school]);
   const branches = schoolOptions;
-  const schoolId = schoolQuery.data?.school.id;
-  const selectedSchoolId = selectedBranchId || schoolId || undefined;
+  const tenantId = schoolQuery.data?.school.id;
+  const primaryBranchId =
+    schoolQuery.data?.school.primaryBranchId || tenantId || undefined;
+  const selectedSchoolId = selectedBranchId || primaryBranchId || undefined;
   const branchFilterId = selectedSchoolId;
   const selectedBranchName = useMemo(() => {
     return (
@@ -135,12 +142,12 @@ export function Topbar() {
       selectedBranchId &&
       branches.some((branch) => branch.id === selectedBranchId);
     if (!selectedExists) {
-      const defaultBranchId = schoolId ?? branches[0]?.id;
+      const defaultBranchId = primaryBranchId ?? branches[0]?.id;
       if (defaultBranchId) {
         setSelectedBranchId(defaultBranchId);
       }
     }
-  }, [branches, schoolId, selectedBranchId, setSelectedBranchId]);
+  }, [branches, primaryBranchId, selectedBranchId, setSelectedBranchId]);
 
   const searchEnabled = deferredSearch.length > 0;
 
@@ -186,13 +193,11 @@ export function Topbar() {
       deferredSearch,
       selectedAcademicYearId,
       branchFilterId,
-      selectedSchoolId,
     ],
     queryFn: () =>
       teacherService.getTeachers({
         q: deferredSearch,
         academicYearId: selectedAcademicYearId ?? undefined,
-        schoolId: selectedSchoolId,
         branchId: branchFilterId,
       }),
     enabled: searchEnabled,
@@ -203,7 +208,7 @@ export function Topbar() {
       "topbar-search-grades",
       deferredSearch,
       selectedAcademicYearId,
-      selectedSchoolId,
+      branchFilterId,
     ],
     queryFn: () =>
       gradeService.getGrades({
@@ -211,7 +216,7 @@ export function Topbar() {
         pageNumber: 1,
         pageSize: 6,
         academicYearId: selectedAcademicYearId ?? undefined,
-        schoolId: selectedSchoolId,
+        branchId: branchFilterId,
       }),
     enabled: searchEnabled,
   });
@@ -232,7 +237,7 @@ export function Topbar() {
         results.push({
           key: `school-${item.id}`,
           label: item.name,
-          description: item.id === schoolId ? "Trường chính" : "Chi nhánh",
+          description: item.id === primaryBranchId ? "Trường chính" : "Chi nhánh",
           onClick: () => navigate("/app/system/school-info"),
         });
       }
@@ -281,7 +286,7 @@ export function Topbar() {
     gradesQuery.data?.items,
     navigate,
     branches,
-    schoolId,
+    primaryBranchId,
     searchEnabled,
     studentsQuery.data?.items,
     teachersQuery.data,
@@ -294,14 +299,14 @@ export function Topbar() {
     const schoolItems = branches.map((branch) => ({
       id: branch.id,
       label: branch.name,
-      description: branch.id === schoolId ? "Trường chính" : branch.code,
+      description: branch.id === primaryBranchId ? "Trường chính" : branch.code,
       onClick: () => navigate("/app/system/school-info"),
     }));
 
     return schoolItems.filter((item) =>
       [item.label, item.description].join(" ").toLowerCase().includes(lower),
     );
-  }, [branches, deferredSearch, navigate, schoolId, searchEnabled]);
+  }, [branches, deferredSearch, navigate, primaryBranchId, searchEnabled]);
 
   const [hasNotifications] = useState<boolean>(true);
 

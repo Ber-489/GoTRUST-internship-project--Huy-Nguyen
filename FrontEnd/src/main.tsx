@@ -1,4 +1,3 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from 'next-themes';
@@ -17,22 +16,20 @@ import { BranchScopeProvider } from '@/contexts/branch-scope-context';
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AcademicYearProvider>
-            <GlobalSearchProvider>
-              <BranchScopeProvider>
-                <TooltipProvider>
-                  <App />
-                </TooltipProvider>
-              </BranchScopeProvider>
-            </GlobalSearchProvider>
-          </AcademicYearProvider>
-        </BrowserRouter>
-        <Toaster richColors />
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
+  <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AcademicYearProvider>
+          <GlobalSearchProvider>
+            <BranchScopeProvider>
+              <TooltipProvider>
+                <App />
+              </TooltipProvider>
+            </BranchScopeProvider>
+          </GlobalSearchProvider>
+        </AcademicYearProvider>
+      </BrowserRouter>
+      <Toaster richColors />
+    </QueryClientProvider>
+  </ThemeProvider>,
 );

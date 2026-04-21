@@ -36,7 +36,15 @@ export function GradesPage() {
   const deferredQ = useDeferredValue(globalSearch.trim() || q.trim());
   const { data, refetch, isLoading } = useQuery({
     queryKey: ['grades', deferredQ, status, pageNumber, selectedAcademicYearId, selectedBranchId],
-    queryFn: () => gradeService.getGrades({ q: deferredQ, status, pageNumber, pageSize, academicYearId: selectedAcademicYearId ?? undefined, schoolId: selectedBranchId ?? undefined }),
+    queryFn: () =>
+      gradeService.getGrades({
+        q: deferredQ,
+        status,
+        pageNumber,
+        pageSize,
+        academicYearId: selectedAcademicYearId ?? undefined,
+        branchId: selectedBranchId ?? undefined,
+      }),
   });
 
   const items = data?.items ?? [];
@@ -68,7 +76,12 @@ export function GradesPage() {
   };
 
   const create = useMutation({
-    mutationFn: () => gradeService.createGrade({ ...draft, academicYearId: selectedAcademicYearId ?? '', schoolId: selectedBranchId ?? '' }),
+    mutationFn: () =>
+      gradeService.createGrade({
+        ...draft,
+        academicYearId: selectedAcademicYearId ?? '',
+        branchId: selectedBranchId ?? '',
+      }),
     onSuccess: async () => {
       toast.success('Đã thêm khối');
       resetDraft();
@@ -87,7 +100,12 @@ export function GradesPage() {
   });
 
   const update = useMutation({
-    mutationFn: () => gradeService.updateGrade(editingId!, { ...draft, academicYearId: selectedAcademicYearId ?? '', schoolId: selectedBranchId ?? '' }),
+    mutationFn: () =>
+      gradeService.updateGrade(editingId!, {
+        ...draft,
+        academicYearId: selectedAcademicYearId ?? '',
+        branchId: selectedBranchId ?? '',
+      }),
     onSuccess: async () => {
       toast.success('Đã cập nhật khối');
       resetDraft();

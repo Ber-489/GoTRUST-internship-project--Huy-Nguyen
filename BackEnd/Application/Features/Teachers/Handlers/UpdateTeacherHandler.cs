@@ -18,7 +18,10 @@ public sealed class UpdateTeacherHandler : IRequestHandler<UpdateTeacherCommand,
         }
 
         var academicYearExists = await _db.AcademicYears.AnyAsync(
-            x => x.Id == request.AcademicYearId && x.SchoolId == branch.Id,
+            x => !x.IsDeleted
+                && x.Id == request.AcademicYearId
+                && x.SchoolId == branch.SchoolId
+                && x.BranchId == branch.Id,
             cancellationToken);
         if (!academicYearExists)
         {

@@ -1,11 +1,11 @@
 namespace EduPay.Infrastructure.Repositories;
 
 /// OTP repository using AppDbContext.OtpSessions.
-public sealed class OtpRepositoryStub : IOtpRepository
+public sealed class OtpRepository : IOtpRepository
 {
     private readonly IAppDbContext _db;
 
-    public OtpRepositoryStub(IAppDbContext db) => _db = db;
+    public OtpRepository(IAppDbContext db) => _db = db;
 
     public async Task CreateAsync(OtpSession otpSession, CancellationToken ct = default)
     {

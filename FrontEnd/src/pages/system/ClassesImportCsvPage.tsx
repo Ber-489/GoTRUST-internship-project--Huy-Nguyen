@@ -11,10 +11,18 @@ export function ClassesImportCsvPage() {
 
   const { data: schoolInfo } = useQuery({
     queryKey: ['school', 'classes-import', selectedAcademicYearId, selectedBranchId],
-    queryFn: () => schoolService.getSchoolInfo({ schoolId: selectedBranchId || undefined, academicYearId: selectedAcademicYearId }),
+    queryFn: () =>
+      schoolService.getSchoolInfo({
+        branchId: selectedBranchId || undefined,
+        academicYearId: selectedAcademicYearId,
+      }),
   });
 
-  const defaultBranchId = selectedBranchId || schoolInfo?.school.id || schoolInfo?.branches?.[0]?.id;
+  const defaultBranchId =
+    selectedBranchId ||
+    schoolInfo?.school.primaryBranchId ||
+    schoolInfo?.school.id ||
+    schoolInfo?.branches?.[0]?.id;
 
   const beforeConfirmErrors = [
     !defaultBranchId ? 'Chưa có chi nhánh để import lớp học.' : null,

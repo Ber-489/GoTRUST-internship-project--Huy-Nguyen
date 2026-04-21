@@ -75,21 +75,37 @@ export function ClassesCreatePage() {
 
   const { data: gradesData } = useQuery({
     queryKey: ['grades', 'classes-create', selectedAcademicYearId, selectedBranchId],
-    queryFn: () => gradeService.getGrades({ pageNumber: 1, pageSize: 100, status: 'Hoạt động', academicYearId: selectedAcademicYearId ?? undefined, schoolId: selectedBranchId ?? undefined }),
+    queryFn: () =>
+      gradeService.getGrades({
+        pageNumber: 1,
+        pageSize: 100,
+        status: 'Hoạt động',
+        academicYearId: selectedAcademicYearId ?? undefined,
+        branchId: selectedBranchId ?? undefined,
+      }),
   });
 
   const { data: academicYears } = useQuery({
     queryKey: ['academic-years', 'classes-create', selectedBranchId],
-    queryFn: () => academicYearService.getAcademicYears({ schoolId: selectedBranchId ?? undefined }),
+    queryFn: () => academicYearService.getAcademicYears({ branchId: selectedBranchId ?? undefined }),
   });
 
   const { data: schoolInfo } = useQuery({
     queryKey: ['school', 'classes-create', selectedAcademicYearId, selectedBranchId],
-    queryFn: () => schoolService.getSchoolInfo({ schoolId: selectedBranchId || undefined, academicYearId: selectedAcademicYearId }),
+    queryFn: () =>
+      schoolService.getSchoolInfo({
+        branchId: selectedBranchId || undefined,
+        academicYearId: selectedAcademicYearId,
+      }),
   });
 
   const grades = gradesData?.items ?? [];
-  const defaultBranchId = selectedBranchId || schoolInfo?.school.id || schoolInfo?.branches?.[0]?.id || '';
+  const defaultBranchId =
+    selectedBranchId ||
+    schoolInfo?.school.primaryBranchId ||
+    schoolInfo?.school.id ||
+    schoolInfo?.branches?.[0]?.id ||
+    '';
 
   const selectedGrade = grades.find((item) => item.id === form.gradeId);
   const selectedYear = (academicYears ?? []).find((item) => item.id === selectedAcademicYearId)

@@ -1,6 +1,7 @@
 namespace EduPay.Application.Features.School.Handlers;
 
-/// Handler lấy thông tin trường chính
+/// Trường chính (payload <c>School</c>): chỉ hồ sơ tenant (<see cref="Domain.Entities.School"/>).
+/// Danh sách <c>Branches</c>: mọi cơ sở thuộc tenant (gồm cơ sở trụ sở / tiểu học).
 public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
 {
     private readonly ISchoolRepository _schoolRepository;
@@ -20,7 +21,48 @@ public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
     public async Task<SchoolInfoDto> Handle(GetSchoolQuery request, CancellationToken cancellationToken)
     {
         _logger.Information("Start getting school information");
-        var rootSchool = await _db.Schools
+        Domain.Entities.School? rootSchool = null;
+        if (request.SchoolId.HasValue)
+        {
+            var scopedSchool = await _db.Schools
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => !s.IsDeleted && s.Id == request.SchoolId.Value, cancellationToken);
+            if (scopedSchool != null)
+            {
+                rootSchool = scopedSchool.IsPrimary
+                    ? scopedSchool
+                    : await _db.Schools
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(s => !s.IsDeleted && s.Id == scopedSchool.ParentSchoolId, cancellationToken);
+            }
+        }
+
+        if (rootSchool == null && request.BranchId.HasValue)
+        {
+            var scopedBranch = await _db.Branches
+                .AsNoTracking()
+                .Where(b => !b.IsDeleted && b.Id == request.BranchId.Value)
+                .Select(b => new { b.SchoolId })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (scopedBranch != null)
+            {
+                var scopedSchool = await _db.Schools
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s => !s.IsDeleted && s.Id == scopedBranch.SchoolId, cancellationToken);
+
+                if (scopedSchool != null)
+                {
+                    rootSchool = scopedSchool.IsPrimary
+                        ? scopedSchool
+                        : await _db.Schools
+                            .AsNoTracking()
+                            .FirstOrDefaultAsync(s => !s.IsDeleted && s.Id == scopedSchool.ParentSchoolId, cancellationToken);
+                }
+            }
+        }
+
+        rootSchool ??= await _db.Schools
             .AsNoTracking()
             .Where(s => !s.IsDeleted && s.IsPrimary)
             .OrderBy(s => s.Name)
@@ -33,19 +75,37 @@ public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
             throw new Exception("School not found");
         }
 
-        var siblingSchools = await _db.Schools
+        var branchRows = await _db.Branches
             .AsNoTracking()
-            .Where(x => !x.IsDeleted && (x.Id == rootSchool.Id || x.ParentSchoolId == rootSchool.Id))
-            .OrderByDescending(x => x.IsPrimary)
-            .ThenBy(x => x.Name)
+            .Where(b => !b.IsDeleted && b.SchoolId == rootSchool.Id)
+            .OrderBy(b => b.Name)
             .ToListAsync(cancellationToken);
 
-        var schoolDto = await MapSchoolAsync(rootSchool, request.AcademicYearId, cancellationToken);
-        var branchDtos = new List<BranchDto>();
-        foreach (var siblingSchool in siblingSchools.Where(x => x.Id != rootSchool.Id))
+        var primaryBranch = branchRows.FirstOrDefault(b => rootSchool.PrimaryBranchId.HasValue && b.Id == rootSchool.PrimaryBranchId.Value)
+            ?? branchRows.FirstOrDefault(b => b.Code == rootSchool.Code)
+            ?? branchRows.FirstOrDefault();
+
+        if (primaryBranch == null)
         {
-            branchDtos.Add(await MapSchoolUnitAsync(siblingSchool, rootSchool.Id, request.AcademicYearId, cancellationToken));
+            _logger.Warning("No branches for school {SchoolId}", rootSchool.Id);
+            throw new Exception("School not found");
         }
+
+        var primaryBranchId = primaryBranch.Id;
+
+        var academicYearIdsByBranch = await ResolveAcademicYearIdsByBranchAsync(
+            branchRows.Select(b => b.Id).ToArray(),
+            request.AcademicYearId,
+            cancellationToken);
+
+        var schoolDto = await MapTenantSchoolCardAsync(rootSchool, primaryBranchId, academicYearIdsByBranch, cancellationToken);
+
+        var branchDtos = new List<BranchDto>();
+        foreach (var row in branchRows)
+        {
+            branchDtos.Add(await MapBranchRowAsync(row, rootSchool.Id, academicYearIdsByBranch, cancellationToken));
+        }
+
         var dto = new SchoolInfoDto
         {
             School = schoolDto,
@@ -55,27 +115,30 @@ public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
         return dto;
     }
 
-    private async Task<SchoolDto> MapSchoolAsync(Domain.Entities.School s, Guid? academicYearId, CancellationToken cancellationToken)
+    private async Task<SchoolDto> MapTenantSchoolCardAsync(
+        Domain.Entities.School tenant,
+        Guid primaryBranchId,
+        IReadOnlyDictionary<Guid, Guid> academicYearIdsByBranch,
+        CancellationToken cancellationToken)
     {
         var schoolStudents = _db.Students
             .AsNoTracking()
-            .Where(x => !x.IsDeleted && x.ClassRoom != null && x.ClassRoom.BranchId == s.Id)
+            .Where(x => !x.IsDeleted && x.ClassRoom != null && x.ClassRoom.BranchId == primaryBranchId)
             .AsQueryable();
         var schoolTeachers = _db.Teachers
             .AsNoTracking()
-            .Where(x => !x.IsDeleted && x.BranchId == s.Id)
+            .Where(x => !x.IsDeleted && x.BranchId == primaryBranchId)
             .AsQueryable();
         var schoolClasses = _db.Classes
             .AsNoTracking()
-            .Where(x => !x.IsDeleted && x.BranchId == s.Id)
+            .Where(x => !x.IsDeleted && x.BranchId == primaryBranchId)
             .AsQueryable();
 
-        if (academicYearId.HasValue)
+        if (academicYearIdsByBranch.TryGetValue(primaryBranchId, out var primaryAcademicYearId))
         {
-            var yearId = academicYearId.Value;
-            schoolStudents = schoolStudents.Where(x => x.ClassRoom != null && x.ClassRoom.AcademicYearId == yearId);
-            schoolTeachers = schoolTeachers.Where(x => x.AcademicYearId == yearId);
-            schoolClasses = schoolClasses.Where(x => x.AcademicYearId == yearId);
+            schoolStudents = schoolStudents.Where(x => x.ClassRoom != null && x.ClassRoom.AcademicYearId == primaryAcademicYearId);
+            schoolTeachers = schoolTeachers.Where(x => x.AcademicYearId == primaryAcademicYearId);
+            schoolClasses = schoolClasses.Where(x => x.AcademicYearId == primaryAcademicYearId);
         }
 
         var studentCount = await schoolStudents.CountAsync(cancellationToken);
@@ -84,35 +147,39 @@ public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
 
         return new SchoolDto
         {
-            Id = s.Id,
-            Name = s.Name,
-            Code = s.Code,
-            SchoolType = s.SchoolType,
-            Level = s.Level,
-            Address = s.Address,
-            PhoneNumber = s.PhoneNumber,
-            Email = s.Email,
-            TaxCode = s.TaxCode,
-            Website = s.Website,
-            PrincipalName = s.PrincipalName,
+            Id = tenant.Id,
+            PrimaryBranchId = primaryBranchId,
+            Name = tenant.Name,
+            Code = tenant.Code,
+            SchoolType = tenant.SchoolType,
+            Level = tenant.Level,
+            Address = tenant.Address,
+            PhoneNumber = tenant.PhoneNumber,
+            Email = tenant.Email,
+            TaxCode = tenant.TaxCode,
+            Website = tenant.Website,
+            PrincipalName = tenant.PrincipalName,
             StudentCount = studentCount,
             TeacherCount = teacherCount,
             ClassCount = classCount
         };
     }
 
-    private async Task<BranchDto> MapSchoolUnitAsync(Domain.Entities.School school, Guid rootSchoolId, Guid? academicYearId, CancellationToken cancellationToken)
+    private async Task<BranchDto> MapBranchRowAsync(
+        Branch row,
+        Guid tenantId,
+        IReadOnlyDictionary<Guid, Guid> academicYearIdsByBranch,
+        CancellationToken cancellationToken)
     {
-        var classes = _db.Classes.AsNoTracking().Where(x => !x.IsDeleted && x.BranchId == school.Id);
-        var students = _db.Students.AsNoTracking().Where(x => !x.IsDeleted && x.ClassRoom != null && x.ClassRoom.BranchId == school.Id);
-        var teachers = _db.Teachers.AsNoTracking().Where(x => !x.IsDeleted && x.BranchId == school.Id);
+        var classes = _db.Classes.AsNoTracking().Where(x => !x.IsDeleted && x.BranchId == row.Id);
+        var students = _db.Students.AsNoTracking().Where(x => !x.IsDeleted && x.ClassRoom != null && x.ClassRoom.BranchId == row.Id);
+        var teachers = _db.Teachers.AsNoTracking().Where(x => !x.IsDeleted && x.BranchId == row.Id);
 
-        if (academicYearId.HasValue)
+        if (academicYearIdsByBranch.TryGetValue(row.Id, out var branchAcademicYearId))
         {
-            var yearId = academicYearId.Value;
-            classes = classes.Where(x => x.AcademicYearId == yearId);
-            students = students.Where(x => x.ClassRoom != null && x.ClassRoom.AcademicYearId == yearId);
-            teachers = teachers.Where(x => x.AcademicYearId == yearId);
+            classes = classes.Where(x => x.AcademicYearId == branchAcademicYearId);
+            students = students.Where(x => x.ClassRoom != null && x.ClassRoom.AcademicYearId == branchAcademicYearId);
+            teachers = teachers.Where(x => x.AcademicYearId == branchAcademicYearId);
         }
 
         var classCount = await classes.CountAsync(cancellationToken);
@@ -121,19 +188,52 @@ public class GetSchoolHandler : IRequestHandler<GetSchoolQuery, SchoolInfoDto>
 
         return new BranchDto
         {
-            Id = school.Id,
-            SchoolId = rootSchoolId,
-            Name = school.Name,
-            Code = school.Code,
-            BranchType = school.SchoolType,
-            Level = school.Level,
-            Address = school.Address,
-            PhoneNumber = school.PhoneNumber,
-            Email = school.Email,
-            TaxCode = school.TaxCode,
+            Id = row.Id,
+            SchoolId = tenantId,
+            Name = row.Name,
+            Code = row.Code,
+            BranchType = row.Type,
+            Level = row.Level,
+            Address = row.Address,
+            PhoneNumber = row.PhoneNumber,
+            Email = row.Email,
+            TaxCode = row.TaxCode,
             StudentCount = studentCount,
             TeacherCount = teacherCount,
             ClassCount = classCount
         };
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, Guid>> ResolveAcademicYearIdsByBranchAsync(
+        IReadOnlyCollection<Guid> branchIds,
+        Guid? selectedAcademicYearId,
+        CancellationToken cancellationToken)
+    {
+        if (branchIds.Count == 0 || !selectedAcademicYearId.HasValue || selectedAcademicYearId.Value == Guid.Empty)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        var selectedAcademicYear = await _db.AcademicYears
+            .AsNoTracking()
+            .Where(x => !x.IsDeleted && x.Id == selectedAcademicYearId.Value)
+            .Select(x => new { x.Name })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (selectedAcademicYear == null)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        return await _db.AcademicYears
+            .AsNoTracking()
+            .Where(x => !x.IsDeleted && branchIds.Contains(x.BranchId) && x.Name == selectedAcademicYear.Name)
+            .GroupBy(x => x.BranchId)
+            .Select(g => g
+                .OrderByDescending(x => x.IsCurrent)
+                .ThenByDescending(x => x.StartDate)
+                .Select(x => new { x.BranchId, x.Id })
+                .First())
+            .ToDictionaryAsync(x => x.BranchId, x => x.Id, cancellationToken);
     }
 }

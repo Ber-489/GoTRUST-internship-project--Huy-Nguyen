@@ -63,16 +63,16 @@ public class UpdateStudentHandler : IRequestHandler<UpdateStudentCommand, bool>
 
             var branchId = await _dbContext.Classes
                 .Where(c => c.Id == targetClassId.Value)
-                .Select(c => c.BranchId)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (branchId == Guid.Empty)
+                .Select(c => (Guid?)c.BranchId)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (!branchId.HasValue || branchId.Value == Guid.Empty)
             {
                 throw new InvalidOperationException("Không xác định được chi nhánh của lớp học.");
             }
 
             var duplicatedCode = await _studentRepository.ExistsByStudentCodeAsync(
                 request.StudentCode,
-                branchId,
+                branchId.Value,
                 excludeStudentId: student.Id,
                 cancellationToken: cancellationToken);
             if (duplicatedCode)

@@ -1,3 +1,4 @@
+namespace EduPay.Api.Endpoints.Auth;
 public sealed class CompleteRegisterEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)

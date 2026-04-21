@@ -22,6 +22,11 @@ public sealed class CreateClassesBatchHandler : IRequestHandler<CreateClassesBat
             throw new InvalidOperationException("Năm học không tồn tại.");
         }
 
+        if (academicYear.BranchId != request.BranchId)
+        {
+            throw new InvalidOperationException("Năm học không thuộc cơ sở đã chọn.");
+        }
+
         var gradeLevel = await _dbContext.GradeLevels
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == request.GradeId, cancellationToken);

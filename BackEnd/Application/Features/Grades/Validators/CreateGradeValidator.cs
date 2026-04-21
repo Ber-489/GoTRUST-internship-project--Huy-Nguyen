@@ -6,8 +6,9 @@ public sealed class CreateGradeValidator : AbstractValidator<CreateGradeCommand>
 
     public CreateGradeValidator()
     {
-        RuleFor(x => x.SchoolId)
-            .NotEmpty().WithMessage("Vui lòng chọn trường.");
+        RuleFor(x => x)
+            .Must(x => (x.BranchId.HasValue && x.BranchId.Value != Guid.Empty) || x.SchoolId != Guid.Empty)
+            .WithMessage("Vui lòng chọn cơ sở.");
 
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Tên khối là bắt buộc.")

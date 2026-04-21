@@ -20,7 +20,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import axios from 'axios';
+import { WebDocumentReportViewer } from '@/pages/reports/WebDocumentReportViewer';
 
 /**
  * Reports screen:
@@ -43,29 +43,6 @@ export function ReportsPage() {
   });
 
   const isInitialLoading = isLoading && !data;
-
-  const exportPdf = async () => {
-    try {
-      const res = await axios.get('/api/reports', {
-        params: {
-          type: 'student-pdf',
-          academicYearId: academicYear,
-          gradeId: grade,
-          classId: className,
-        },
-        responseType: 'blob',
-      });
-
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'student-report.pdf');
-      document.body.appendChild(link);
-      link.click();
-    } catch (err) {
-      console.error('Export PDF error:', err);
-    }
-  };
 
   if (isInitialLoading) return <div>Đang tải...</div>;
 
@@ -170,7 +147,6 @@ export function ReportsPage() {
                   <ChevronDown className="h-4 w-4 text-gray-400" />
                 )}
               </div>
-
             </div>
           </CardContent>
         </Card>
@@ -182,17 +158,11 @@ export function ReportsPage() {
           <Card className="border bg-white shadow-sm">
             <CardHeader className="space-y-4">
               {/* Header */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-black">Bộ lọc điều kiện</span>
                   <span className="text-sm text-gray-400">(DANH SÁCH HỌC SINH)</span>
                 </div>
-                <button
-                  onClick={exportPdf}
-                  className="rounded-md bg-black px-3 py-1.5 text-xs text-white hover:opacity-90"
-                >
-                  Xuất PDF
-                </button>
               </div>
 
               {/* Filters */}
@@ -264,21 +234,13 @@ export function ReportsPage() {
             </CardHeader>
           </Card>
 
-          <Card className="border bg-white shadow-sm">
-            <CardContent className="p-4 md:p-6">
-              <div className="mx-auto flex min-h-[420px] w-full max-w-4xl items-center justify-center rounded-md border-2 border-dashed bg-white p-6 text-center">
-                <div className="space-y-2">
-                  <div className="text-base font-semibold">Khu vực xem báo cáo (DevExpress)</div>
-                  <p className="text-sm text-muted-foreground">
-                    Tạm thời hiển thị placeholder. Sẽ tích hợp DevExpress Report Viewer sau khi hoàn tất build extension.
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Bộ lọc hiện tại: {academicYear} / {grade} / {className} / {learningStatus}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="rounded-md border bg-white shadow-sm">
+            <WebDocumentReportViewer
+              reportUrl="StudentList"
+              height={920}
+              className="bg-white"
+            />
+          </div>
         </div>
       </div>
     </div>

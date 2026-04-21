@@ -57,6 +57,14 @@ public sealed class ExceptionHandlingMiddleware : IMiddleware
                 Detail = ex.Message
             });
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogWarning("Request canceled by client: {Method} {Path}", context.Request.Method, context.Request.Path);
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = 499; // Client Closed Request (nginx convention)
+            }
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled error");

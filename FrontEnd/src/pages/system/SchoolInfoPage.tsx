@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useAcademicYear } from "@/contexts/academic-year-context";
+import { useBranchScope } from "@/contexts/branch-scope-context";
 import {
   schoolService,
   type Branch,
@@ -25,7 +26,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ConfirmActionDialog } from '@/components/common/ConfirmActionDialog';
+import { ConfirmActionDialog } from "@/components/common/ConfirmActionDialog";
+import { cn } from "@/lib/utils";
 import {
   MapPin,
   SquarePen,
@@ -55,22 +57,22 @@ const SCHOOL_LEVEL_OPTIONS = [
 
 /**
  * "Hệ thống > Thông tin nhà trường"
- * - View and edit main school info
- * - Add branches via modal
+ * - Trường chính: hồ sơ tenant (School); cơ sở: mọi Branch gồm trụ sở + chi nhánh.
  */
 export function SchoolInfoPage() {
   const { selectedAcademicYearId } = useAcademicYear();
+  const { selectedBranchId } = useBranchScope();
   const { data, refetch, isLoading } = useQuery({
-    queryKey: ["school", selectedAcademicYearId],
-    queryFn: () => schoolService.getSchoolInfo({ academicYearId: selectedAcademicYearId }),
+    queryKey: ["school", "info-page", selectedAcademicYearId, selectedBranchId],
+    queryFn: () =>
+      schoolService.getSchoolInfo({
+        branchId: selectedBranchId || undefined,
+        academicYearId: selectedAcademicYearId,
+      }),
   });
 
   const school = data?.school;
   const branches = data?.branches ?? [];
-  const secondaryBranches = useMemo(
-    () => branches.filter((branch) => branch.id !== school?.id),
-    [branches, school?.id],
-  );
 
   const [edit, setEdit] = useState<Partial<School>>({});
   const [isEditingMain, setIsEditingMain] = useState(false);
@@ -333,29 +335,40 @@ export function SchoolInfoPage() {
             Quản lý thông tin trường chính và các cơ sở phụ
           </p>
         </div>
-        <Dialog open={branchDialogOpen} onOpenChange={setBranchDialogOpen}>
+        <Dialog
+          open={branchDialogOpen}
+          onOpenChange={(open) => {
+            setBranchDialogOpen(open);
+            if (!open) resetBranchDraft();
+          }}
+        >
           <DialogTrigger asChild>
             <Button className="bg-black text-white hover:bg-black/90" onClick={openCreateBranchDialog}>
               + Thêm cơ sở mới
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editingBranchId ? "Cập nhật cơ sở" : "Thêm cơ sở mới"}</DialogTitle>
+          <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
+            <DialogHeader className="px-6 py-4 text-left">
+              <DialogTitle className="text-base font-semibold">
+                {editingBranchId ? "Cập nhật cơ sở" : "Thêm cơ sở mới"}
+              </DialogTitle>
             </DialogHeader>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid max-h-[min(70vh,640px)] grid-cols-2 gap-x-4 gap-y-4 overflow-y-auto px-6 py-5">
               <Field
+                className="col-span-2"
                 label="Tên cơ sở"
+                required
+                placeholder="Nhập tên cơ sở"
                 value={branchDraft.name ?? ""}
                 isEditing
                 type="text"
                 error={branchFieldErrors.name}
-                onChange={(v) =>
-                  setBranchDraft((p) => ({ ...p, name: v }))
-                }
+                onChange={(v) => setBranchDraft((p) => ({ ...p, name: v }))}
               />
               <Field
                 label="Mã cơ sở"
+                required
+                placeholder="Nhập mã cơ sở"
                 value={branchDraft.code ?? ""}
                 isEditing
                 type="text"
@@ -368,6 +381,7 @@ export function SchoolInfoPage() {
               />
               <Field
                 label="Loại hình"
+                placeholder="Chọn loại hình"
                 value={branchDraft.branchType ?? ""}
                 isEditing
                 type="select"
@@ -378,30 +392,32 @@ export function SchoolInfoPage() {
                 }
               />
               <Field
+                className="col-span-2"
                 label="Cấp học"
+                placeholder="Chọn cấp học"
                 value={branchDraft.level ?? ""}
                 isEditing
                 type="select"
                 options={SCHOOL_LEVEL_OPTIONS}
                 error={branchFieldErrors.level}
+                onChange={(v) => setBranchDraft((p) => ({ ...p, level: v }))}
+              />
+              <Field
+                className="col-span-2"
+                label="Địa chỉ"
+                required
+                placeholder="Nhập địa chỉ"
+                value={branchDraft.address ?? ""}
+                isEditing
+                type="text"
+                error={branchFieldErrors.address}
                 onChange={(v) =>
-                  setBranchDraft((p) => ({ ...p, level: v }))
+                  setBranchDraft((p) => ({ ...p, address: v }))
                 }
               />
-              <div className="col-span-2">
-                <Field
-                  label="Địa chỉ"
-                  value={branchDraft.address ?? ""}
-                  isEditing
-                  type="text"
-                  error={branchFieldErrors.address}
-                  onChange={(v) =>
-                    setBranchDraft((p) => ({ ...p, address: v }))
-                  }
-                />
-              </div>
               <Field
-                label="SĐT"
+                label="Số điện thoại"
+                placeholder="Nhập số điện thoại"
                 value={branchDraft.phoneNumber ?? ""}
                 isEditing
                 type="text"
@@ -412,16 +428,16 @@ export function SchoolInfoPage() {
               />
               <Field
                 label="Email"
+                placeholder="Nhập email"
                 value={branchDraft.email ?? ""}
                 isEditing
                 type="text"
                 error={branchFieldErrors.email}
-                onChange={(v) =>
-                  setBranchDraft((p) => ({ ...p, email: v }))
-                }
+                onChange={(v) => setBranchDraft((p) => ({ ...p, email: v }))}
               />
               <Field
                 label="Mã số thuế"
+                placeholder="Nhập mã số thuế"
                 value={branchDraft.taxCode ?? ""}
                 isEditing
                 type="text"
@@ -433,13 +449,27 @@ export function SchoolInfoPage() {
                 }
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setBranchDialogOpen(false)}>Hủy</Button>
+            <div className="flex justify-end gap-2 bg-white px-6 py-4">
               <Button
+                type="button"
+                variant="outline"
+                className="bg-white"
+                onClick={() => setBranchDialogOpen(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                className="bg-black text-white hover:bg-black/90"
                 onClick={() => addBranch.mutate()}
                 disabled={addBranch.isPending}
               >
-                {addBranch.isPending ? "Đang lưu..." : editingBranchId ? "Lưu thay đổi" : "Lưu"}
+                <Save className="mr-2 h-4 w-4" />
+                {addBranch.isPending
+                  ? "Đang lưu..."
+                  : editingBranchId
+                    ? "Lưu"
+                    : "Lưu"}
               </Button>
             </div>
           </DialogContent>
@@ -537,16 +567,16 @@ export function SchoolInfoPage() {
 
         <Card className="border-0 !ring-0 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle>Các cơ sở phụ</CardTitle>
+            <CardTitle>Các cơ sở</CardTitle>
           </CardHeader>
           <CardContent>
-            {secondaryBranches.length === 0 ? (
+            {branches.length === 0 ? (
               <div className="text-sm text-muted-foreground">
                 Chưa có cơ sở nào.
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
-                {secondaryBranches.map((b) => (
+                {branches.map((b) => (
                   <div key={b.id} className="rounded-xl border bg-white p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <div className="text-lg font-semibold">{b.name}</div>
@@ -626,22 +656,38 @@ function Field(props: {
   maxLength?: number;
   error?: string;
   onChange: (v: string) => void;
+  /** Tailwind grid / width on the field block */
+  className?: string;
+  required?: boolean;
+  placeholder?: string;
 }) {
+  const selectPlaceholder =
+    props.placeholder ?? `Chọn ${props.label.toLowerCase()}`;
+
   return (
-    <div className="space-y-1">
+    <div className={cn("space-y-1", props.className)}>
       <div className="text-xs font-semibold text-muted-foreground">
         {props.label}
+        {props.required ? (
+          <span className="text-red-500" aria-hidden>
+            {" "}
+            *
+          </span>
+        ) : null}
       </div>
       {props.isEditing ? (
         props.type === "select" ? (
-          <Select value={props.value} onValueChange={props.onChange}>
+          <Select
+            value={props.value ? props.value : undefined}
+            onValueChange={props.onChange}
+          >
             <SelectTrigger
-              className={[
+              className={cn(
                 "focus:ring-0 focus:ring-offset-0",
                 props.error ? "border-red-500 text-red-600" : "",
-              ].join(" ")}
+              )}
             >
-              <SelectValue placeholder={`Chọn ${props.label.toLowerCase()}`} />
+              <SelectValue placeholder={selectPlaceholder} />
             </SelectTrigger>
             <SelectContent className="bg-white">
               {(props.options ?? []).map((option) => (
@@ -653,13 +699,14 @@ function Field(props: {
           </Select>
         ) : (
           <Input
-            className={[
+            className={cn(
               "focus-visible:ring-0 focus-visible:ring-offset-0",
               props.error
                 ? "border-red-500 text-red-600 placeholder:text-red-300"
                 : "",
-            ].join(" ")}
+            )}
             value={props.value}
+            placeholder={props.placeholder}
             inputMode={props.inputMode}
             maxLength={props.maxLength}
             onChange={(e) => props.onChange(e.target.value)}

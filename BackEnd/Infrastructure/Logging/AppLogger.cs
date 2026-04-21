@@ -1,8 +1,6 @@
 namespace EduPay.Infrastructure.Logging;
 
-/// <summary>
 /// Implementation của IAppLogger sử dụng Serilog.
-/// </summary>
 public class AppLogger<T> : IAppLogger<T>
 {
     private readonly Serilog.ILogger _logger;

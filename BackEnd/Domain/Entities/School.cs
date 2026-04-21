@@ -16,6 +16,9 @@ public sealed class School : BaseEntity
     public string Website { get; private set; } = default!;
     public string PrincipalName { get; private set; } = default!;
 
+    /// Cơ sở chính (trụ sở) của hệ thống trường — khác <see cref="BaseEntity.Id"/> (tenant)
+    public Guid? PrimaryBranchId { get; set; }
+
     // Navigation
     public ICollection<Branch> Branches { get; private set; } = new List<Branch>();
 

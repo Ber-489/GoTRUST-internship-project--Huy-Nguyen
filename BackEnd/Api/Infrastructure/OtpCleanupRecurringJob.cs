@@ -1,7 +1,3 @@
-using EduPay.Application.Common.Interfaces;
-using EduPay.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
-
 namespace EduPay.Api.Infrastructure;
 
 // Periodic cleanup job for expired OTP sessions.

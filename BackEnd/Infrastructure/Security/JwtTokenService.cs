@@ -1,7 +1,7 @@
 namespace EduPay.Infrastructure.Security;
 
 /// Generates JWT access tokens for the frontend to store and send in Authorization headers.
-public sealed class JwtTokenService
+public sealed class JwtTokenService : IJwtService
 {
     private readonly JwtSettings _settings;
 
@@ -34,6 +34,69 @@ public sealed class JwtTokenService
         );
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public string GenerateAccessToken(User user)
+        => CreateAccessToken(user);
+
+    public RefreshToken GenerateRefreshToken()
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            Token = Guid.NewGuid().ToString("N"),
+            CreatedAt = DateTime.UtcNow,
+        };
+
+    public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return null;
+
+        var validationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = _settings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = _settings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.SigningKey)),
+            ValidateLifetime = false,
+            ClockSkew = TimeSpan.Zero,
+        };
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        try
+        {
+            var principal = tokenHandler.ValidateToken(token, validationParameters, out var securityToken);
+            if (securityToken is JwtSecurityToken jwtToken &&
+                jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return principal;
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public Guid? GetUserIdFromToken(string token)
+    {
+        var principal = GetPrincipalFromExpiredToken(token);
+        var sub = principal?.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? principal?.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? principal?.FindFirstValue("sub");
+        return Guid.TryParse(sub, out var userId) ? userId : null;
+    }
+
+    public string? GetEmailFromToken(string token)
+    {
+        var principal = GetPrincipalFromExpiredToken(token);
+        return principal?.FindFirstValue(JwtRegisteredClaimNames.Email)
+               ?? principal?.FindFirstValue(ClaimTypes.Email)
+               ?? principal?.FindFirstValue("email");
     }
 }
 

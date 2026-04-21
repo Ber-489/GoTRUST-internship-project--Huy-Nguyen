@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<XtraReportsLayoutSerializer SerializerVersion="25.2.6.0" Ref="0" ControlType="DevExpress.XtraReports.UI.XtraReport, DevExpress.XtraReports.v25.2, Version=25.2.6.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a" DisplayName="Danh sách học sinh" Margins="24, 24, 28, 28" PaperKind="A4" PageWidthF="826.77167" PageHeightF="1169.2914" Version="25.2" Font="Arial, 8pt">
+  <Bands>
+    <Item1 Ref="1" ControlType="ReportHeaderBand">
+      <Controls>
+        <Item1 Ref="2" ControlType="XRLabel" Text="EDUPAY" TextAlignment="TopCenter" SizeF="779,22" LocationFloat="0,0" Font="Arial, 11pt, style=Bold" />
+        <Item2 Ref="3" ControlType="XRLabel" Text="DANH SÁCH HỌC SINH" TextAlignment="TopCenter" SizeF="779,28" LocationFloat="0,26" Font="Arial, 14pt, style=Bold" />
+        <Item3 Ref="4" ControlType="XRLabel" Text="Điều kiện lọc: Tất cả" TextAlignment="TopCenter" SizeF="779,18" LocationFloat="0,58" Font="Arial, 9pt" />
+      </Controls>
+    </Item1>
+    <Item2 Ref="5" ControlType="PageHeaderBand" HeightF="28">
+      <Controls>
+        <Item1 Ref="6" ControlType="XRTable" SizeF="779,25" LocationFloat="0,0" Borders="All" BorderWidth="1">
+          <Rows>
+            <Item1 Ref="7" ControlType="XRTableRow" Weight="1">
+              <Cells>
+                <Item1 Ref="8" ControlType="XRTableCell" Weight="0.45" Text="STT" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item2 Ref="9" ControlType="XRTableCell" Weight="0.55" Text="Khối" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item3 Ref="10" ControlType="XRTableCell" Weight="0.55" Text="Mã lớp" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item4 Ref="11" ControlType="XRTableCell" Weight="0.85" Text="Mã HS" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item5 Ref="12" ControlType="XRTableCell" Weight="1.6" Text="Họ và tên" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item6 Ref="13" ControlType="XRTableCell" Weight="0.75" Text="Ngày sinh" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item7 Ref="14" ControlType="XRTableCell" Weight="0.55" Text="Giới tính" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item8 Ref="15" ControlType="XRTableCell" Weight="1.1" Text="Họ tên phụ huynh" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item9 Ref="16" ControlType="XRTableCell" Weight="0.85" Text="Số điện thoại" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item10 Ref="17" ControlType="XRTableCell" Weight="1.1" Text="Địa chỉ" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+                <Item11 Ref="18" ControlType="XRTableCell" Weight="0.75" Text="Trạng thái" TextAlignment="MiddleCenter" WordWrap="false" Font="Arial, 7.5pt, style=Bold" ForeColor="White" BackColor="255,31,78,121" />
+              </Cells>
+            </Item1>
+          </Rows>
+        </Item1>
+      </Controls>
+    </Item2>
+    <Item3 Ref="19" ControlType="DetailBand" HeightF="25">
+      <Controls>
+        <Item1 Ref="20" ControlType="XRTable" SizeF="779,25" LocationFloat="0,0" Borders="All" BorderWidth="1">
+          <Rows>
+            <Item1 Ref="21" ControlType="XRTableRow" Weight="1">
+              <Cells>
+                <Item1 Ref="22" ControlType="XRTableCell" Weight="0.45" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="23" EventName="BeforePrint" PropertyName="Text" Expression="[Stt]" />
+                  </ExpressionBindings>
+                </Item1>
+                <Item2 Ref="24" ControlType="XRTableCell" Weight="0.55" ProcessDuplicatesMode="Merge" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="25" EventName="BeforePrint" PropertyName="Text" Expression="[GradeLabel]" />
+                  </ExpressionBindings>
+                </Item2>
+                <Item3 Ref="26" ControlType="XRTableCell" Weight="0.55" ProcessDuplicatesMode="Merge" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="27" EventName="BeforePrint" PropertyName="Text" Expression="[ClassCode]" />
+                  </ExpressionBindings>
+                </Item3>
+                <Item4 Ref="28" ControlType="XRTableCell" Weight="0.85" TextAlignment="MiddleLeft" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="29" EventName="BeforePrint" PropertyName="Text" Expression="[StudentCode]" />
+                  </ExpressionBindings>
+                </Item4>
+                <Item5 Ref="30" ControlType="XRTableCell" Weight="1.6" TextAlignment="MiddleLeft" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="31" EventName="BeforePrint" PropertyName="Text" Expression="[FullName]" />
+                  </ExpressionBindings>
+                </Item5>
+                <Item6 Ref="32" ControlType="XRTableCell" Weight="0.75" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="33" EventName="BeforePrint" PropertyName="Text" Expression="[BirthDateText]" />
+                  </ExpressionBindings>
+                </Item6>
+                <Item7 Ref="34" ControlType="XRTableCell" Weight="0.55" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="35" EventName="BeforePrint" PropertyName="Text" Expression="[GenderText]" />
+                  </ExpressionBindings>
+                </Item7>
+                <Item8 Ref="36" ControlType="XRTableCell" Weight="1.1" TextAlignment="MiddleLeft" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="37" EventName="BeforePrint" PropertyName="Text" Expression="[ParentName]" />
+                  </ExpressionBindings>
+                </Item8>
+                <Item9 Ref="38" ControlType="XRTableCell" Weight="0.85" TextAlignment="MiddleLeft" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="39" EventName="BeforePrint" PropertyName="Text" Expression="[ParentPhoneText]" />
+                  </ExpressionBindings>
+                </Item9>
+                <Item10 Ref="40" ControlType="XRTableCell" Weight="1.1" TextAlignment="MiddleLeft" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="41" EventName="BeforePrint" PropertyName="Text" Expression="[AddressText]" />
+                  </ExpressionBindings>
+                </Item10>
+                <Item11 Ref="42" ControlType="XRTableCell" Weight="0.75" TextAlignment="MiddleCenter" Font="Arial, 7.5pt" Padding="2,2,2,2,96">
+                  <ExpressionBindings>
+                    <Item1 Ref="43" EventName="BeforePrint" PropertyName="Text" Expression="[StatusText]" />
+                  </ExpressionBindings>
+                </Item11>
+              </Cells>
+            </Item1>
+          </Rows>
+        </Item1>
+      </Controls>
+    </Item3>
+    <Item4 Ref="44" ControlType="PageFooterBand" HeightF="26">
+      <Controls>
+        <Item1 Ref="45" ControlType="XRPageInfo" PageInfo="DateTime" TextFormatString="In ngày: {0:dd/MM/yyyy HH:mm}" SizeF="428.45,18" LocationFloat="0,4" Font="Arial, 8pt" />
+        <Item2 Ref="46" ControlType="XRPageInfo" TextFormatString="Trang {0} / {1}" TextAlignment="TopRight" SizeF="428.45,18" LocationFloat="350.55,4" Font="Arial, 8pt" />
+      </Controls>
+    </Item4>
+  </Bands>
+</XtraReportsLayoutSerializer>

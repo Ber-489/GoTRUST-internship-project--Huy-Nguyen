@@ -1,5 +1,3 @@
-using MediatR;
-
 namespace EduPay.Application.Features.Students.Commands
 {
     /// Command dùng để cập nhật thông tin học sinh

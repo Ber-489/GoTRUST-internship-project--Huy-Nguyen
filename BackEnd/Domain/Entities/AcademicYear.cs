@@ -4,6 +4,10 @@ namespace EduPay.Domain.Entities;
 public sealed class AcademicYear : BaseEntity
 {
     public Guid SchoolId { get; set; }
+
+    /// <summary>Cơ sở áp dụng năm học (tránh trùng danh sách giữa các chi nhánh).</summary>
+    public Guid BranchId { get; set; }
+
     /// Display name shown in UI (format YYYY-YYYY).
     public string Name { get; set; } = string.Empty;
 

@@ -2,84 +2,164 @@ namespace EduPay.Api;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApiServices(
+    public static IServiceCollection AddApiLayer(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
-        // ========================
-        // Carter (Minimal API)
-        // ========================
+        ValidateProductionConfiguration(configuration, environment);
+
+        services.AddControllersWithViews();
+
+        services.AddEndpointsApiExplorer();
+        services.AddSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+            {
+                Title = "EduPay API",
+                Version = "v1",
+            });
+        });
+
+        services.AddCors(opt =>
+        {
+            opt.AddPolicy("Frontend", p =>
+            {
+                p.WithOrigins("http://localhost:5173")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
+
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<AssemblyMarker>());
+        services.AddValidatorsFromAssemblyContaining<AssemblyMarker>();
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddCarter();
 
-        // ========================
-        // JWT Authentication
-        // ========================
-        var jwtSettings = configuration.GetSection("Jwt");
-
+        var jwt = configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
+            .AddJwtBearer(opt =>
             {
-                options.TokenValidationParameters = new TokenValidationParameters
+                opt.RequireHttpsMetadata = false;
+                opt.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
                     ValidateAudience = true,
-                    ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-
-                    ValidIssuer = jwtSettings["Issuer"],
-                    ValidAudience = jwtSettings["Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!)
-                    )
+                    ValidateLifetime = true,
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+                    ClockSkew = TimeSpan.FromSeconds(10),
                 };
             });
-
         services.AddAuthorization();
 
-        // ========================
-        // CORS
-        // ========================
-        services.AddCors(options =>
+        services.AddRateLimiter(opt =>
         {
-            options.AddPolicy("AllowAll", policy =>
+            opt.AddFixedWindowLimiter("auth", limiter =>
             {
-                policy
-                    .AllowAnyOrigin()
-                    .AllowAnyHeader()
-                    .AllowAnyMethod();
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.PermitLimit = 60;
+                limiter.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
+                limiter.QueueLimit = 0;
             });
         });
 
-        // ========================
-        // Rate Limiter
-        // ========================
-        services.AddRateLimiter(options =>
+        var hangfireConn = configuration.GetConnectionString("Postgres");
+        if (!string.IsNullOrWhiteSpace(hangfireConn) && configuration.GetValue("UseInMemoryDb", true) is false)
         {
-            options.AddFixedWindowLimiter("fixed", opt =>
-            {
-                opt.Window = TimeSpan.FromSeconds(10);
-                opt.PermitLimit = 100;
-                opt.QueueLimit = 0;
-            });
-        });
+            services.AddHangfire(cfg => cfg.UsePostgreSqlStorage(o => o.UseNpgsqlConnection(hangfireConn)));
+            services.AddHangfireServer();
+            services.AddScoped<OtpCleanupRecurringJob>();
+        }
+
+        services.AddTransient<ExceptionHandlingMiddleware>();
+        services.AddHostedService<DbSeederHostedService>();
+
+        services.ConfigureReportingServices(static configurator => configurator.UseAsyncEngine());
+        services.AddDevExpressControls();
+        services.AddSingleton<EduPayReportStorageWebExtension>();
 
         return services;
     }
 
-    public static WebApplication UseApiServices(this WebApplication app)
+    public static WebApplication UseApiLayer(this WebApplication app)
     {
-        // ========================
-        // Middleware order
-        // ========================
-        app.UseCors("AllowAll");
+        var reportStorage = app.Services.GetRequiredService<EduPayReportStorageWebExtension>();
+        reportStorage.EnsureDefaultLayoutsCreated();
+        ReportStorageWebExtension.RegisterExtensionGlobal(reportStorage);
 
+        app.UseSwagger();
+        app.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint("/swagger/v1/swagger.json", "EduPay API v1");
+        });
+
+        app.UseSerilogRequestLogging();
+        app.UseCors("Frontend");
+        app.UseMiddleware<ExceptionHandlingMiddleware>();
+        app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.UseRateLimiter();
+        app.MapGet("/api/health", () => Results.Ok(new { ok = true, time = DateTime.UtcNow }));
 
-        app.MapCarter(); // map all endpoints
+        // Carter modules are the default API style for business endpoints.
+        app.MapCarter();
+
+        // Keep controllers only for framework-driven integration endpoints (DevExpress viewer callbacks).
+        // Do not add business APIs to MVC controllers; use Carter endpoints instead.
+        app.UseDevExpressControls();
+        app.MapControllers();
+
+        if (app.Environment.IsDevelopment())
+        {
+            try
+            {
+                app.UseHangfireDashboard("/hangfire");
+            }
+            catch
+            {
+                // If Hangfire is not configured, ignore.
+            }
+        }
+
+        var configuration = app.Services.GetRequiredService<IConfiguration>();
+        var hangfireConn = configuration.GetConnectionString("Postgres");
+        if (!string.IsNullOrWhiteSpace(hangfireConn) && configuration.GetValue("UseInMemoryDb", true) is false)
+        {
+            using var scope = app.Services.CreateScope();
+            var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+            recurringJobManager.AddOrUpdate<OtpCleanupRecurringJob>(
+                "otp-cleanup-hourly",
+                job => job.ExecuteAsync(),
+                Cron.Hourly(),
+                new RecurringJobOptions
+                {
+                    TimeZone = TimeZoneInfo.Utc,
+                });
+        }
 
         return app;
+    }
+
+    private static void ValidateProductionConfiguration(IConfiguration configuration, IHostEnvironment environment)
+    {
+        if (!environment.IsProduction())
+            return;
+
+        if (configuration.GetValue("UseInMemoryDb", true))
+            throw new InvalidOperationException("UseInMemoryDb must be false in production.");
+
+        var postgresConn = configuration.GetConnectionString("Postgres");
+        if (string.IsNullOrWhiteSpace(postgresConn))
+            throw new InvalidOperationException("ConnectionStrings:Postgres is required in production.");
+
+        var mongoConn = configuration.GetConnectionString("Mongo");
+        if (string.IsNullOrWhiteSpace(mongoConn))
+            throw new InvalidOperationException("ConnectionStrings:Mongo is required in production for centralized logs.");
     }
 }

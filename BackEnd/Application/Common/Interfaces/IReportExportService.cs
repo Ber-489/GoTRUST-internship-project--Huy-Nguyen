@@ -7,7 +7,7 @@ public interface IReportExportService
     /// <param name="filter">Điều kiện lọc báo cáo</param>
     /// <param name="format">Định dạng file (pdf, excel, word)</param>
     /// <returns>File dạng byte[]</returns>
-    Task<byte[]> ExportStudentReportAsync(object filter, string format);
+    Task<byte[]> ExportStudentReportAsync(StudentReportExportFilter? filter, string format);
 
     /// Export báo cáo giáo viên
     Task<byte[]> ExportTeacherReportAsync(object filter, string format);

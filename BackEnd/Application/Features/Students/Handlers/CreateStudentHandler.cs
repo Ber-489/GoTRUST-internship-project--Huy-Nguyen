@@ -43,16 +43,16 @@ public class CreateStudentHandler : IRequestHandler<CreateStudentCommand, Guid>
 
                 var branchId = await _dbContext.Classes
                     .Where(c => c.Id == request.ClassId)
-                    .Select(c => c.BranchId)
-                    .FirstOrDefaultAsync(cancellationToken);
-                if (branchId == Guid.Empty)
+                    .Select(c => (Guid?)c.BranchId)
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (!branchId.HasValue || branchId.Value == Guid.Empty)
                 {
                     throw new InvalidOperationException("Không xác định được chi nhánh của lớp đã chọn.");
                 }
 
                 var duplicatedCode = await _studentRepository.ExistsByStudentCodeAsync(
                     request.StudentCode,
-                    branchId,
+                    branchId.Value,
                     cancellationToken: cancellationToken);
                 if (duplicatedCode)
                 {

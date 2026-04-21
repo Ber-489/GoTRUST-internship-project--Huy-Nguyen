@@ -4,16 +4,20 @@ namespace EduPay.Infrastructure.Services;
 public class ReportExportService : IReportExportService
 {
     private readonly ILogger<ReportExportService> _logger;
+    private readonly IAppDbContext _db;
 
-    public ReportExportService(ILogger<ReportExportService> logger)
+    public ReportExportService(ILogger<ReportExportService> logger, IAppDbContext db)
     {
         _logger = logger;
+        _db = db;
     }
 
-    public async Task<byte[]> ExportStudentReportAsync(object filter, string format)
+    public async Task<byte[]> ExportStudentReportAsync(StudentReportExportFilter? filter, string format)
     {
         _logger.LogInformation("ExportStudentReport - format: {Format}", format);
-        var report = CreateDataBoundReport("Báo cáo học sinh", filter as IEnumerable<object> ?? Array.Empty<object>());
+        var (schoolName, filterCaption, rows) =
+            await StudentListReportDataLoader.LoadAsync(_db, filter, CancellationToken.None);
+        var report = StudentListReportFactory.Create(rows, schoolName, filterCaption);
         return await ExportReportToBytesAsync(report, format);
     }
 

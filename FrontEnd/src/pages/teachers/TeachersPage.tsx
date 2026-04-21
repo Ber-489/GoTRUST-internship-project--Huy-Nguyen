@@ -116,7 +116,11 @@ export function TeachersPage() {
 
   const { data: schoolInfo } = useQuery({
     queryKey: ['school', 'teachers-page', selectedAcademicYearId, selectedBranchId],
-    queryFn: () => schoolService.getSchoolInfo({ schoolId: selectedBranchId || undefined, academicYearId: selectedAcademicYearId }),
+    queryFn: () =>
+      schoolService.getSchoolInfo({
+        branchId: selectedBranchId || undefined,
+        academicYearId: selectedAcademicYearId,
+      }),
   });
   const branches = schoolInfo?.branches ?? [];
   const defaultBranchId = branchFilterId ?? branches[0]?.id ?? '';
@@ -136,8 +140,10 @@ export function TeachersPage() {
         status: status !== "Tất cả" ? status : undefined,
         department: department !== "Tất cả" ? department : undefined,
         academicYearId: selectedAcademicYearId ?? undefined,
-        schoolId: branchFilterId ?? schoolInfo?.school.id,
-        branchId: branchFilterId,
+        branchId:
+          branchFilterId ??
+          schoolInfo?.school.primaryBranchId ??
+          schoolInfo?.school.id,
       }),
     placeholderData: keepPreviousData,
   });

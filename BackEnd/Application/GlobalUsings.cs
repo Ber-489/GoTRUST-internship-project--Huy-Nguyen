@@ -33,7 +33,6 @@ global using EduPay.Application.Features.Grades.Dtos;
 global using EduPay.Application.Features.Grades.Commands;
 global using EduPay.Application.Features.Grades.Queries;
 
-global using EduPay.Application.Features.Reports.Commands;
 global using EduPay.Application.Features.Reports.Queries;
 global using EduPay.Application.Features.Reports.Dtos;
 
@@ -56,6 +55,7 @@ global using System.Security.Claims;
 global using System.Security.Cryptography;
 global using System.Text.RegularExpressions;
 global using System.Reflection;
+global using System.ComponentModel.DataAnnotations;
 
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.AspNetCore.Http;

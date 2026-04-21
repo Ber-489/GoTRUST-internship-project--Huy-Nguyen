@@ -9,6 +9,10 @@ public sealed class SchoolInfoDto
 public sealed class SchoolDto
 {
     public Guid Id { get; set; }
+
+    /// <summary>Id cơ sở chính (trụ sở); luôn dùng khi cần <c>branchId</c> cho dữ liệu theo cơ sở.</summary>
+    public Guid? PrimaryBranchId { get; set; }
+
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string SchoolType { get; set; } = string.Empty;

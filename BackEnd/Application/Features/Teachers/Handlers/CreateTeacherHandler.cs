@@ -18,7 +18,10 @@ public sealed class CreateTeacherHandler : IRequestHandler<CreateTeacherCommand,
         }
 
         var academicYearExists = await _db.AcademicYears.AnyAsync(
-            x => x.Id == request.AcademicYearId && x.SchoolId == branch.Id,
+            x => !x.IsDeleted
+                && x.Id == request.AcademicYearId
+                && x.SchoolId == branch.SchoolId
+                && x.BranchId == branch.Id,
             cancellationToken);
         if (!academicYearExists)
         {
@@ -29,7 +32,7 @@ public sealed class CreateTeacherHandler : IRequestHandler<CreateTeacherCommand,
         var normalizedEmail = request.Email.Trim();
         var exists = await _db.Teachers.AnyAsync(
             x => !x.IsDeleted
-                && x.SchoolId == branch.Id
+                && x.SchoolId == branch.SchoolId
                 && x.AcademicYearId == request.AcademicYearId
                 && (x.TeacherCode.ToLower() == normalizedTeacherCode.ToLower() || x.Email.ToLower() == normalizedEmail.ToLower()),
             cancellationToken);
@@ -49,7 +52,7 @@ public sealed class CreateTeacherHandler : IRequestHandler<CreateTeacherCommand,
             Department = string.IsNullOrWhiteSpace(request.Department) ? null : request.Department.Trim(),
             Status = request.Status.Trim(),
             AcademicYearId = request.AcademicYearId,
-            SchoolId = branch.Id,
+            SchoolId = branch.SchoolId,
             BranchId = branch.Id
         };
 

@@ -1,12 +1,7 @@
-using FluentValidation;
-using MediatR;
-
 namespace EduPay.Application.Common.Behaviors;
 
-/// <summary>
 /// MediatR pipeline behavior that runs FluentValidation before executing handlers.
-/// This keeps endpoint code clean and ensures consistent validation errors.
-/// </summary>
+/// Keeping endpoint code clean and ensures consistent validation errors.
 public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {

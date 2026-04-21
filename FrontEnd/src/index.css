@@ -102,3 +102,142 @@ body {
     font-size: 11px;
   }
 }
+
+/* DevExpress Web Document Viewer: thanh công cụ + vùng xem xếp đúng tầng trong layout Tailwind/React */
+.edu-pay-web-document-viewer .dx-designer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.edu-pay-web-document-viewer .dx-designer > .dx-designer-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* DevExpress Web Document Viewer: thanh công cụ gọn hơn (chỉ trong vùng báo cáo) */
+.edu-pay-web-document-viewer .dxrd-toolbar-item svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-toolbar-item {
+  padding: 4px 0 !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper .dxrd-toolbar-wrapper .dxrd-toolbar {
+  height: 40px !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  width: auto !important;
+  max-width: 100% !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper .dxrdp-toolbar-scrollable.dxrd-toolbar-wrapper {
+  height: 40px !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper .dxrd-toolbar-wrapper .dxrd-toolbar .dxrd-preview-pager.dxrd-toolbar-item {
+  padding: 2px 1px !important;
+}
+
+/*
+ * Nút Export = dxMenu: icon + mũi tên dropdown.
+ * - Cả khối: .dxrd-preview-export-toolbar-item
+ * - Mũi tên xuống (popout): .dx-menu-item-popout-container > .dx-menu-item-popout (+ ::before từ theme DevExtreme / DXIcons)
+ * Gốc webdocumentviewer.css có padding-top 16px trên toolbar-item → bỏ khi thanh thấp.
+ */
+.edu-pay-web-document-viewer .dxrd-preview-export-toolbar-item {
+  vertical-align: middle !important;
+  padding-top: 16px !important;
+  padding-bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview-export-toolbar-item .dx-menu-item-content {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  min-height: 0 !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview-export-toolbar-item .dxrd-preview-export-to {
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Vùng chứa mũi tên xuống bên cạnh icon Xuất */
+.edu-pay-web-document-viewer .dxrd-preview-export-toolbar-item .dx-menu-item-popout-container {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: stretch !important;
+  padding-top: 0 !important;
+  padding-bottom: 40px !important;
+  min-height: 0 !important;
+}
+
+/* Bản thân glyph mũi tên (font DXIcons / ::before) — chỉnh dọc tại đây nếu vẫn lệch 1–2px */
+.edu-pay-web-document-viewer
+  .dxrd-preview-export-toolbar-item
+  .dx-menu-item-popout-container
+  .dx-menu-item-popout {
+  position: relative !important;
+  top: 0 !important;
+  margin-top: 0 !important;
+  align-self: center !important;
+  line-height: 1 !important;
+}
+
+.edu-pay-web-document-viewer
+  .dxrd-preview-export-toolbar-item
+  .dx-menu-item-popout-container
+  .dx-menu-item-popout::before {
+  margin-top: 0 !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper .dxrd-tab-panel-wrapper {
+  margin-top: 40px !important;
+}
+
+/* Khớp vùng xem: toolbar 40px + khoảng breadcrumb ~16px (gần logic mặc định JS) */
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper .dxrd-preview-wrapper {
+  top: 56px !important;
+}
+
+.edu-pay-web-document-viewer .dxrdp-toolbar-scrollable .dx-scrollview-content,
+.edu-pay-web-document-viewer .dxrdp-toolbar-scrollable .dx-scrollable-content {
+  height: 40px !important;
+}
+
+.edu-pay-web-document-viewer .dxrdp-toolbar-scrollable .dx-scrollable-scrollbar {
+  height: 5px !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview-pager-selectbox {
+  height: 22px !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-toolbar-item-zoom .dxrd-toolbar-item-zoom-editor {
+  height: 22px !important;
+}
+
+.edu-pay-web-document-viewer .dx-texteditor-input {
+  font-size: 10px !important;
+}
+
+.edu-pay-web-document-viewer .dx-list-item-content {
+  font-size: 10px !important;
+}
+
+.edu-pay-web-document-viewer .dxrd-preview.dxrd-designer-wrapper {
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}

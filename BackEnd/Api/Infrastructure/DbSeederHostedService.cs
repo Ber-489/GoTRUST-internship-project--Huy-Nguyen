@@ -71,14 +71,19 @@ public sealed class DbSeederHostedService : IHostedService
             db.Schools.Add(school);
         }
 
-        var schoolEntity = await db.Schools.FirstOrDefaultAsync(cancellationToken);
-        if (schoolEntity != null && !await db.Branches.AnyAsync(x => x.Id == schoolEntity.Id, cancellationToken))
+        var schoolEntity = await db.Schools
+            .Where(x => !x.IsDeleted)
+            .OrderByDescending(x => x.IsPrimary)
+            .ThenBy(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (schoolEntity != null && !await db.Branches.AnyAsync(x => x.SchoolId == schoolEntity.Id, cancellationToken))
         {
             _logger.LogInformation("Seeding default main branch");
 
+            var mainBranchId = Guid.NewGuid();
             db.Branches.Add(new Branch
             {
-                Id = schoolEntity.Id,
+                Id = mainBranchId,
                 Name = schoolEntity.Name,
                 Code = schoolEntity.Code,
                 Type = schoolEntity.SchoolType,
@@ -89,21 +94,31 @@ public sealed class DbSeederHostedService : IHostedService
                 TaxCode = schoolEntity.TaxCode,
                 SchoolId = schoolEntity.Id,
             });
+            schoolEntity.PrimaryBranchId = mainBranchId;
         }
 
-        if (!await db.AcademicYears.AnyAsync(cancellationToken))
+        if (!await db.AcademicYears.AnyAsync(cancellationToken) && schoolEntity != null)
         {
             _logger.LogInformation("Seeding academic years");
 
-            db.AcademicYears.Add(new AcademicYear
+            var branchForYear = await db.Branches
+                .Where(x => x.SchoolId == schoolEntity.Id)
+                .OrderBy(x => x.Code)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (branchForYear != null)
             {
-                SchoolId = schoolEntity?.Id ?? Guid.Empty,
-                Name = "2025-2026",
-                Description = "Năm học hiện tại",
-                StartDate = new DateOnly(2025, 9, 5),
-                EndDate = new DateOnly(2026, 5, 31),
-                IsCurrent = true,
-            });
+                db.AcademicYears.Add(new AcademicYear
+                {
+                    SchoolId = schoolEntity.Id,
+                    BranchId = branchForYear.Id,
+                    Name = "2025-2026",
+                    Description = "Năm học hiện tại",
+                    StartDate = new DateOnly(2025, 9, 5),
+                    EndDate = new DateOnly(2026, 5, 31),
+                    IsCurrent = true,
+                });
+            }
         }
 
         var defaultAcademicYear = await db.AcademicYears
@@ -233,9 +248,100 @@ public sealed class DbSeederHostedService : IHostedService
 
         await db.Database.ExecuteSqlRawAsync(
             """
+            ALTER TABLE IF EXISTS edupay."AcademicYears"
+            ADD COLUMN IF NOT EXISTS "BranchId" uuid NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."AcademicYears" y
+            SET "BranchId" = s."PrimaryBranchId"
+            FROM edupay."Schools" s
+            WHERE y."SchoolId" = s."Id" AND y."BranchId" IS NULL AND s."PrimaryBranchId" IS NOT NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."AcademicYears" y
+            SET "BranchId" = sub."Id"
+            FROM (
+              SELECT DISTINCT ON ("SchoolId") "SchoolId", "Id"
+              FROM edupay."Branches"
+              WHERE NOT "IsDeleted"
+              ORDER BY "SchoolId", "Code"
+            ) sub
+            WHERE y."SchoolId" = sub."SchoolId" AND y."BranchId" IS NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."AcademicYears" y
+            SET "BranchId" = (
+              SELECT b."Id"
+              FROM edupay."Branches" b
+              WHERE NOT b."IsDeleted"
+                AND b."SchoolId" = (
+                  SELECT COALESCE(s."ParentSchoolId", s."Id")
+                  FROM edupay."Schools" s
+                  WHERE s."Id" = y."SchoolId" AND NOT s."IsDeleted"
+                  LIMIT 1
+                )
+              ORDER BY b."Code"
+              LIMIT 1
+            )
+            WHERE y."BranchId" IS NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."AcademicYears" y
+            SET "BranchId" = b."Id"
+            FROM edupay."Branches" b
+            WHERE y."BranchId" IS NULL
+              AND b."Id" = y."SchoolId"
+              AND NOT b."IsDeleted";
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."AcademicYears" y
+            SET "BranchId" = fb."Id"
+            FROM (
+              SELECT "Id"
+              FROM edupay."Branches"
+              WHERE NOT "IsDeleted"
+              ORDER BY "SchoolId", "Code"
+              LIMIT 1
+            ) fb
+            WHERE y."BranchId" IS NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
             ALTER TABLE IF EXISTS edupay."Schools"
             ADD COLUMN IF NOT EXISTS "ParentSchoolId" uuid NULL,
-            ADD COLUMN IF NOT EXISTS "IsPrimary" boolean NOT NULL DEFAULT FALSE;
+            ADD COLUMN IF NOT EXISTS "IsPrimary" boolean NOT NULL DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS "PrimaryBranchId" uuid NULL;
+            """,
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE edupay."Schools" s
+            SET "PrimaryBranchId" = sub."Id"
+            FROM (
+              SELECT DISTINCT ON (b."SchoolId") b."SchoolId", b."Id"
+              FROM edupay."Branches" b
+              WHERE NOT b."IsDeleted"
+              ORDER BY b."SchoolId", b."Code"
+            ) sub
+            WHERE s."Id" = sub."SchoolId" AND s."PrimaryBranchId" IS NULL;
             """,
             cancellationToken);
 
@@ -284,7 +390,11 @@ public sealed class DbSeederHostedService : IHostedService
             """,
             cancellationToken);
 
-        var school = await db.Schools.FirstOrDefaultAsync(cancellationToken);
+        var school = await db.Schools
+            .Where(x => !x.IsDeleted)
+            .OrderByDescending(x => x.IsPrimary)
+            .ThenBy(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken);
         if (school != null)
         {
             await db.Database.ExecuteSqlRawAsync(
@@ -295,7 +405,11 @@ public sealed class DbSeederHostedService : IHostedService
                 """,
                 school.Id);
 
-            var branch = await db.Branches.FirstOrDefaultAsync(x => x.SchoolId == school.Id, cancellationToken);
+            var branch = await db.Branches
+                .Where(x => x.SchoolId == school.Id && !x.IsDeleted)
+                .OrderBy(x => x.Code)
+                .ThenBy(x => x.Name)
+                .FirstOrDefaultAsync(cancellationToken);
             if (branch != null)
             {
                 await db.Database.ExecuteSqlRawAsync(
@@ -311,9 +425,10 @@ public sealed class DbSeederHostedService : IHostedService
             await db.Database.ExecuteSqlRawAsync(
                 """
                 UPDATE edupay."Teachers" t
-                SET "SchoolId" = t."BranchId"
-                WHERE t."BranchId" IS NOT NULL
-                  AND (t."SchoolId" IS NULL OR t."SchoolId" <> t."BranchId");
+                SET "SchoolId" = b."SchoolId"
+                FROM edupay."Branches" b
+                WHERE t."BranchId" = b."Id"
+                  AND (t."SchoolId" IS NULL OR t."SchoolId" <> b."SchoolId");
                 """,
                 cancellationToken);
 

@@ -53,7 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<PasswordHasher>();
         services.AddSingleton<JwtTokenService>();
 
-        services.AddScoped<IJwtService, JwtTokenServiceAdapter>();
+        services.AddSingleton<IJwtService>(sp => sp.GetRequiredService<JwtTokenService>());
         services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
 
         services.AddScoped<IRefreshTokenService, RefreshTokenServiceImpl>();
@@ -63,8 +63,8 @@ public static class DependencyInjection
 
         // Auth-related abstractions (User model)
         services.AddScoped<EduPay.Application.Common.Interfaces.IUserRepository, UserRepository>();
-        services.AddScoped<EduPay.Application.Common.Interfaces.ICurrentUserService, CurrentUserServiceStub>();
-        services.AddScoped<EduPay.Application.Common.Interfaces.IOtpRepository, OtpRepositoryStub>();
+        services.AddScoped<EduPay.Application.Common.Interfaces.ICurrentUserService, CurrentUserService>();
+        services.AddScoped<EduPay.Application.Common.Interfaces.IOtpRepository, OtpRepository>();
 
         // Repositories
         services.AddScoped<EduPay.Application.Common.Interfaces.IStudentRepository, EduPay.Infrastructure.Repositories.StudentRepository>();
@@ -73,6 +73,9 @@ public static class DependencyInjection
         services.AddScoped<EduPay.Application.Common.Interfaces.IExcelImportService, EduPay.Infrastructure.Services.ExcelImportService>();
         services.AddScoped<EduPay.Application.Common.Interfaces.IStudentCsvImportService, EduPay.Infrastructure.Services.StudentCsvImportService>();
         services.AddScoped<EduPay.Application.Common.Interfaces.IReportExportService, EduPay.Infrastructure.Services.ReportExportService>();
+        services.AddSingleton<EduPay.Infrastructure.Reporting.EduPayReportProviderAsync>();
+        services.AddSingleton<DevExpress.XtraReports.Services.IReportProvider>(sp => sp.GetRequiredService<EduPay.Infrastructure.Reporting.EduPayReportProviderAsync>());
+        services.AddSingleton<DevExpress.XtraReports.Services.IReportProviderAsync>(sp => sp.GetRequiredService<EduPay.Infrastructure.Reporting.EduPayReportProviderAsync>());
         services.AddScoped<EduPay.Application.Common.Interfaces.ICacheService, EduPay.Infrastructure.Services.CacheService>();
         services.AddScoped<EduPay.Application.Common.Interfaces.ICsvImportService, EduPay.Infrastructure.Services.CsvImportService>();
         services.AddScoped<EduPay.Application.Common.Interfaces.ITemplateExportService, EduPay.Infrastructure.Services.TemplateExportService>();

@@ -67,12 +67,26 @@ public class UpdateSchoolHandler : IRequestHandler<UpdateSchoolCommand, SchoolDt
         // Save the school entity first to avoid saving the whole graph in one batch.
         await _schoolRepository.SaveChangesAsync(cancellationToken);
 
-        var mainBranch = school.Branches.FirstOrDefault(x => x.Id == school.Id);
+        school = await _schoolRepository.GetSchoolAsync(cancellationToken)
+                 ?? throw new Exception("School not found");
+
+        var orderedBranches = school.Branches
+            .OrderBy(x => x.Code)
+            .ThenBy(x => x.Name)
+            .ToList();
+
+        var mainBranch = school.PrimaryBranchId.HasValue
+            ? orderedBranches.FirstOrDefault(x => x.Id == school.PrimaryBranchId.Value)
+            : null;
+        mainBranch ??= orderedBranches.FirstOrDefault(x => x.Code == school.Code);
+        mainBranch ??= orderedBranches.FirstOrDefault();
+
         if (mainBranch == null)
         {
+            var mainBranchId = Guid.NewGuid();
             mainBranch = new Branch
             {
-                Id = school.Id,
+                Id = mainBranchId,
                 SchoolId = school.Id,
                 Name = school.Name,
                 Code = school.Code,
@@ -83,7 +97,9 @@ public class UpdateSchoolHandler : IRequestHandler<UpdateSchoolCommand, SchoolDt
                 Email = school.Email,
                 TaxCode = school.TaxCode,
             };
+            school.PrimaryBranchId = mainBranchId;
             await _schoolRepository.AddBranchAsync(mainBranch, cancellationToken);
+            await _schoolRepository.UpdateSchoolAsync(school, cancellationToken);
         }
         else
         {
@@ -99,6 +115,11 @@ public class UpdateSchoolHandler : IRequestHandler<UpdateSchoolCommand, SchoolDt
             mainBranch.UpdatedAtUtc = DateTime.UtcNow;
 
             await _schoolRepository.UpdateBranchAsync(mainBranch, cancellationToken);
+            if (!school.PrimaryBranchId.HasValue || school.PrimaryBranchId.Value != mainBranch.Id)
+            {
+                school.PrimaryBranchId = mainBranch.Id;
+                await _schoolRepository.UpdateSchoolAsync(school, cancellationToken);
+            }
         }
 
         // 5. Clear cache
@@ -110,6 +131,7 @@ public class UpdateSchoolHandler : IRequestHandler<UpdateSchoolCommand, SchoolDt
         return new SchoolDto
         {
             Id = school.Id,
+            PrimaryBranchId = school.PrimaryBranchId,
             Name = school.Name,
             Code = school.Code,
             SchoolType = school.SchoolType,

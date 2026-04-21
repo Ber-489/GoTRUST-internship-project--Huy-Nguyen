@@ -1,11 +1,11 @@
 namespace EduPay.Infrastructure.Services;
 
 /// Reads current user from JWT claims in HttpContext.
-public sealed class CurrentUserServiceStub : ICurrentUserService
+public sealed class CurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public CurrentUserServiceStub(IHttpContextAccessor httpContextAccessor)
+    public CurrentUserService(IHttpContextAccessor httpContextAccessor)
     {
         _httpContextAccessor = httpContextAccessor;
     }

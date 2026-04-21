@@ -2,6 +2,8 @@ import { http } from '@/shared/api/http';
 
 export type School = {
   id: string;
+  /** Cơ sở chính (trụ sở); dùng làm branchId mặc định — khác với id (tenant). */
+  primaryBranchId?: string | null;
   name: string;
   code: string;
   schoolType: string;
@@ -34,10 +36,11 @@ export type Branch = {
 };
 
 export const schoolService = {
-  async getSchoolInfo(params?: { schoolId?: string | null; academicYearId?: string | null }): Promise<{ school: School; branches: Branch[] }> {
+  async getSchoolInfo(params?: { schoolId?: string | null; branchId?: string | null; academicYearId?: string | null }): Promise<{ school: School; branches: Branch[] }> {
     const res = await http.get('/school', {
       params: {
         schoolId: params?.schoolId,
+        branchId: params?.branchId,
         academicYearId: params?.academicYearId,
       },
     });

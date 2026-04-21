@@ -8,4 +8,5 @@ public sealed class GetGradesQuery : IRequest<PaginationResponse<GradeDto>>
     public string? Status { get; set; }
     public Guid? AcademicYearId { get; set; }
     public Guid? SchoolId { get; set; }
+    public Guid? BranchId { get; set; }
 }

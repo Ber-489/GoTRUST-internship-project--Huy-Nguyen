@@ -1,9 +1,7 @@
 namespace EduPay.Application.Common.Interfaces;
 
-/// <summary>
 /// DbContext abstraction for CQRS handlers (clean architecture).
 /// Infrastructure provides the EF Core implementation.
-/// </summary>
 public interface IAppDbContext
 {
     DbSet<User> Users { get; }

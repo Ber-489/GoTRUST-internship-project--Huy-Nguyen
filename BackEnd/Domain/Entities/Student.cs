@@ -19,9 +19,7 @@ public sealed class Student : BaseEntity
     public Guid? ClassRoomId { get; private set; }
     public Class? ClassRoom { get; private set; }
 
-    /// <summary>
-    /// Bán trú / Nội trú / Ngoại trú (theo UI).
-    /// </summary>
+    /// Bán trú / Nội trú / Ngoại trú 
     public string? StudentType { get; private set; }
 
     public StudentStatus Status { get; private set; } = StudentStatus.Active;
@@ -70,9 +68,7 @@ public sealed class Student : BaseEntity
         StudentType = string.IsNullOrWhiteSpace(studentType) ? null : studentType.Trim();
     }
 
-    /// <summary>
     /// Cập nhật thông tin cá nhân (họ tên, giới tính, ngày sinh).
-    /// </summary>
     public void UpdateProfile(string fullName, Gender gender, DateOnly dateOfBirth)
     {
         FullName = fullName;

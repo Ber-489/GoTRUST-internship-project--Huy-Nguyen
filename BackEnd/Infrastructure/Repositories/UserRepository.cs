@@ -1,9 +1,5 @@
 namespace EduPay.Infrastructure.Repositories;
 
-/// <summary>
-/// User repository implementation backed by AppDbContext.
-/// Keeps auth abstractions aligned to User-only domain model.
-/// </summary>
 public sealed class UserRepository : IUserRepository
 {
     private readonly IAppDbContext _db;

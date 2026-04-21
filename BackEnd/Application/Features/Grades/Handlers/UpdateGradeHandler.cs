@@ -11,20 +11,22 @@ public sealed class UpdateGradeHandler : IRequestHandler<UpdateGradeCommand, Gra
 
     public async Task<GradeDto> Handle(UpdateGradeCommand request, CancellationToken cancellationToken)
     {
-        var schoolExists = await _db.Schools.AnyAsync(x => x.Id == request.SchoolId && !x.IsDeleted, cancellationToken);
-        if (!schoolExists)
-        {
-            throw new KeyNotFoundException("Không tìm thấy trường.");
-        }
+        var tenantSchoolId = await TenantSchoolIdResolver.ResolveTenantSchoolIdOrThrowAsync(
+            _db, request.BranchId, request.SchoolId, cancellationToken);
 
-        var academicYearExists = await _db.AcademicYears.AnyAsync(x => x.Id == request.AcademicYearId && x.SchoolId == request.SchoolId, cancellationToken);
+        var academicYearExists = await _db.AcademicYears.AnyAsync(
+            x => !x.IsDeleted
+                && x.Id == request.AcademicYearId
+                && x.SchoolId == tenantSchoolId
+                && (!request.BranchId.HasValue || request.BranchId.Value == Guid.Empty || x.BranchId == request.BranchId.Value),
+            cancellationToken);
         if (!academicYearExists)
         {
             throw new KeyNotFoundException("Không tìm thấy năm học.");
         }
 
         var entity = await _db.GradeLevels.FirstOrDefaultAsync(
-            x => x.Id == request.Id && !x.IsDeleted && x.SchoolId == request.SchoolId,
+            x => x.Id == request.Id && !x.IsDeleted && x.SchoolId == tenantSchoolId,
             cancellationToken);
 
         if (entity is null)
@@ -36,7 +38,7 @@ public sealed class UpdateGradeHandler : IRequestHandler<UpdateGradeCommand, Gra
         var exists = await _db.GradeLevels.AnyAsync(
             x => x.Id != request.Id
                 && !x.IsDeleted
-                && x.SchoolId == request.SchoolId
+                && x.SchoolId == tenantSchoolId
                 && x.AcademicYearId == request.AcademicYearId
                 && x.Name.ToLower() == normalizedName.ToLower(),
             cancellationToken);
@@ -46,7 +48,7 @@ public sealed class UpdateGradeHandler : IRequestHandler<UpdateGradeCommand, Gra
             throw new InvalidOperationException("Khối học đã tồn tại.");
         }
 
-        entity.SchoolId = request.SchoolId;
+        entity.SchoolId = tenantSchoolId;
         entity.Name = normalizedName;
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         entity.Status = request.Status.Trim();

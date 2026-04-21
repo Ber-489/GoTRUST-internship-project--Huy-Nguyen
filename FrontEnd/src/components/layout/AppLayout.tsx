@@ -9,17 +9,17 @@ import { Topbar } from '@/components/layout/Topbar';
  */
 export function AppLayout() {
   return (
-    <div className="min-h-screen overflow-x-auto bg-gray-120">
-      <div className="mx-auto flex min-h-screen w-full min-w-[1280px]">
-        <aside className="shrink-0">
+    <div className="h-[100dvh] overflow-x-auto overflow-y-hidden bg-gray-120">
+      <div className="mx-auto flex h-full min-h-0 w-full min-w-[1280px]">
+        <aside className="flex h-full min-h-0 shrink-0">
           <Sidebar />
         </aside>
 
-        <main className="min-w-[1024px] flex-1 overflow-x-auto bg-gray-50">
-          <div className="sticky top-0 z-10 border-b bg-white">
+        <main className="flex min-h-0 min-w-[1024px] flex-1 flex-col overflow-hidden bg-gray-50">
+          <div className="z-10 shrink-0 border-b bg-white">
             <Topbar />
           </div>
-          <div className="min-h-[calc(100vh-64px)] overflow-x-auto bg-gray-50 p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto bg-gray-50 p-6">
             <Outlet />
           </div>
         </main>

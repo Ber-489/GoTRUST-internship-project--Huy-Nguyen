@@ -7,6 +7,7 @@ public class GetReportsEndpoint : ICarterModule
         app.MapGet("/api/reports", async (
             [AsParameters] GetReportsRequest request,
             IMediator mediator,
+            IReportExportService reportExport,
             IAppLogger<GetReportsEndpoint> logger,
             CancellationToken cancellationToken) =>
         {
@@ -15,11 +16,30 @@ public class GetReportsEndpoint : ICarterModule
                 // Log request
                 logger.Information("GetReportsEndpoint - Request: {@Request}", request);
 
+                // [AsParameters]: non-nullable primitive bị coi là bắt buộc từ query.
+                var type = string.IsNullOrWhiteSpace(request.Type) ? "students" : request.Type.Trim();
+                var page = request.Page.GetValueOrDefault(1);
+                if (page <= 0) page = 1;
+                var pageSize = request.PageSize.GetValueOrDefault(10);
+                if (pageSize <= 0) pageSize = 10;
+
+                // If request is for PDF report (DevExpress) — cùng layout với Web Document Viewer
+                if (type.Equals("student-pdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    var filter = new StudentReportExportFilter(
+                        request.AcademicYearId,
+                        request.GradeId,
+                        request.ClassId,
+                        null);
+                    var bytes = await reportExport.ExportStudentReportAsync(filter, "pdf");
+                    return Results.File(bytes, "application/pdf", "danh-sach-hoc-sinh.pdf");
+                }
+
                 // Map request -> Query (CQRS)
                 var query = new GetReportsQuery(
-                    request.Type,
-                    request.Page,
-                    request.PageSize,
+                    type,
+                    page,
+                    pageSize,
                     request.Search,
                     request.AcademicYearId,
                     request.GradeId,
@@ -29,22 +49,15 @@ public class GetReportsEndpoint : ICarterModule
                 // Call handler
                 var result = await mediator.Send(query, cancellationToken);
 
-                // If request is for PDF report (DevExpress)
-                if (request.Type == "student-pdf")
-                {
-                    var report = new StudentReport();
-
-                    using var ms = new MemoryStream();
-                    report.ExportToPdf(ms);
-                    ms.Position = 0;
-
-                    return Results.File(ms.ToArray(), "application/pdf", "student-report.pdf");
-                }
-
                 // Log success
                 logger.Information("GetReportsEndpoint - Success");
 
                 return Results.Ok(result);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                logger.Warning("GetReportsEndpoint request was canceled by client.");
+                return Results.StatusCode(499);
             }
             catch (Exception ex)
             {
@@ -65,12 +78,12 @@ public class GetReportsEndpoint : ICarterModule
 /// </summary>
 public class GetReportsRequest
 {
-    public string Type { get; set; } = "students"; 
-    // students | teachers | classes
+    /// <summary>students | teachers | classes | student-pdf. Bỏ trống → students.</summary>
+    public string? Type { get; set; }
 
-    public int Page { get; set; } = 1;
+    public int? Page { get; set; }
 
-    public int PageSize { get; set; } = 10;
+    public int? PageSize { get; set; }
 
     public string? Search { get; set; }
 

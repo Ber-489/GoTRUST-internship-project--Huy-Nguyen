@@ -11,20 +11,21 @@ public sealed class UpdateAcademicYearHandler : IRequestHandler<UpdateAcademicYe
 
     public async Task<AcademicYearDto> Handle(UpdateAcademicYearCommand request, CancellationToken cancellationToken)
     {
-        var schoolExists = await _db.Schools.AnyAsync(x => x.Id == request.SchoolId && !x.IsDeleted, cancellationToken);
-        if (!schoolExists)
-        {
-            throw new KeyNotFoundException("Không tìm thấy trường.");
-        }
+        var (tenantSchoolId, branchId) = await AcademicYearScopeResolver.ResolveTenantAndBranchOrThrowAsync(
+            _db, request.BranchId, request.SchoolId, cancellationToken);
 
-        var entity = await _db.AcademicYears.FirstOrDefaultAsync(x => x.Id == request.Id && x.SchoolId == request.SchoolId, cancellationToken);
+        var entity = await _db.AcademicYears.FirstOrDefaultAsync(
+            x => x.Id == request.Id && !x.IsDeleted && x.SchoolId == tenantSchoolId && x.BranchId == branchId,
+            cancellationToken);
         if (entity is null)
         {
             throw new KeyNotFoundException("Không tìm thấy năm học.");
         }
 
-        var normalizedName = request.Name.Trim();
-        var exists = await _db.AcademicYears.AnyAsync(x => x.Id != request.Id && x.SchoolId == request.SchoolId && x.Name == normalizedName, cancellationToken);
+        var normalizedName = AcademicYearNameNormalizer.Normalize(request.Name);
+        var exists = await _db.AcademicYears.AnyAsync(
+            x => x.Id != request.Id && !x.IsDeleted && x.BranchId == branchId && x.Name == normalizedName,
+            cancellationToken);
         if (exists)
         {
             throw new InvalidOperationException("Năm học đã tồn tại.");
@@ -32,14 +33,17 @@ public sealed class UpdateAcademicYearHandler : IRequestHandler<UpdateAcademicYe
 
         if (request.IsCurrent)
         {
-            var currentYears = await _db.AcademicYears.Where(x => x.Id != request.Id && x.SchoolId == request.SchoolId && x.IsCurrent).ToListAsync(cancellationToken);
+            var currentYears = await _db.AcademicYears
+                .Where(x => x.Id != request.Id && !x.IsDeleted && x.BranchId == branchId && x.IsCurrent)
+                .ToListAsync(cancellationToken);
             foreach (var item in currentYears)
             {
                 item.IsCurrent = false;
             }
         }
 
-        entity.SchoolId = request.SchoolId;
+        entity.SchoolId = tenantSchoolId;
+        entity.BranchId = branchId;
         entity.Name = normalizedName;
         entity.Description = request.Description?.Trim();
         entity.StartDate = request.StartDate;
@@ -53,6 +57,7 @@ public sealed class UpdateAcademicYearHandler : IRequestHandler<UpdateAcademicYe
         {
             Id = entity.Id,
             SchoolId = entity.SchoolId,
+            BranchId = entity.BranchId,
             Name = entity.Name,
             Description = entity.Description,
             StartDate = entity.StartDate,

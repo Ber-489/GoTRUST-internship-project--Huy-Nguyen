@@ -36,6 +36,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<Teacher>().HasIndex(x => new { x.TeacherCode, x.AcademicYearId, x.SchoolId }).IsUnique();
         modelBuilder.Entity<Class>().HasIndex(x => new { x.Code, x.AcademicYearId }).IsUnique();
 
+        modelBuilder.Entity<AcademicYear>()
+            .HasOne<Branch>()
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         base.OnModelCreating(modelBuilder);
     }
 }

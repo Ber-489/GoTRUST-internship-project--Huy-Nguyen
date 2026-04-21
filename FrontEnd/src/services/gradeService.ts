@@ -20,7 +20,15 @@ export type PagedGrades = {
 };
 
 export const gradeService = {
-  async getGrades(params?: { q?: string; status?: string; pageNumber?: number; pageSize?: number; academicYearId?: string; schoolId?: string }): Promise<PagedGrades> {
+  async getGrades(params?: {
+    q?: string;
+    status?: string;
+    pageNumber?: number;
+    pageSize?: number;
+    academicYearId?: string;
+    schoolId?: string;
+    branchId?: string;
+  }): Promise<PagedGrades> {
     const res = await http.get('/grades', {
       params: {
         search: params?.q,
@@ -29,17 +37,21 @@ export const gradeService = {
         pageSize: params?.pageSize,
         academicYearId: params?.academicYearId,
         schoolId: params?.schoolId,
+        branchId: params?.branchId,
       },
     });
     return res.data;
   },
 
-  async createGrade(body: Partial<GradeLevel> & { academicYearId: string; schoolId: string }): Promise<GradeLevel> {
+  async createGrade(body: Partial<GradeLevel> & { academicYearId: string; schoolId?: string; branchId: string }): Promise<GradeLevel> {
     const res = await http.post('/grades', body);
     return res.data;
   },
 
-  async updateGrade(id: string, body: Partial<GradeLevel> & { academicYearId: string; schoolId: string }): Promise<GradeLevel> {
+  async updateGrade(
+    id: string,
+    body: Partial<GradeLevel> & { academicYearId: string; schoolId?: string; branchId: string },
+  ): Promise<GradeLevel> {
     const res = await http.put(`/grades/${id}`, body);
     return res.data;
   },
