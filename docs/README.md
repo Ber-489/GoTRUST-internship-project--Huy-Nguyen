@@ -20,7 +20,7 @@ Thư mục này tổng hợp tài liệu kỹ thuật được rút ra từ code
 ## Cách dùng
 
 1. Đọc `architecture-conventions.md` trước để hiểu nguyên tắc chung.
-2. Đọc `frontend-overview.md`, `frontend-features.md`, `backend-overview.md`, `backend-features.md`.
+2. Đọc `frontend-overview.md`, `backend-overview.md`.
 3. Đọc `setup-runbook.md` khi cần chạy project hoặc kiểm tra cấu hình môi trường.
 4. Đọc `system-flows.md` nếu cần hiểu luồng xuyên suốt FE -> BE.
 5. Nếu làm báo cáo liên quan xuất báo cáo/in ấn, đọc thêm `reporting-devexpress.md`.
