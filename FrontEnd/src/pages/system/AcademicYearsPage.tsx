@@ -50,7 +50,6 @@ export function AcademicYearsPage() {
     },
     onError: (e) => {
       toast.error('Thêm thất bại');
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -67,7 +66,6 @@ export function AcademicYearsPage() {
     },
     onError: (e) => {
       toast.error('Cập nhật thất bại');
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -82,7 +80,6 @@ export function AcademicYearsPage() {
     },
     onError: (e) => {
       toast.error('Xóa thất bại');
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });

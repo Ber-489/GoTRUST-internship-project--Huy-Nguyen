@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import logo from "@/assets/images/logo.png";
 import {
@@ -372,17 +372,8 @@ function TreeNode({ node, collapsed, level }: { node: NavNode; collapsed: boolea
 
   const hasChildren = Boolean(node.children?.length);
   const [open, setOpen] = useState(hasChildren ? isRouteInNode(node) : false);
-
-  useEffect(() => {
-    if (!hasChildren) {
-      return;
-    }
-    // Keep user-expanded groups open across navigation.
-    // Only auto-open when current route belongs to this node tree.
-    if (isRouteInNode(node)) {
-      setOpen(true);
-    }
-  }, [hasChildren, location.pathname, node]);
+  const isAutoExpanded = hasChildren && isRouteInNode(node);
+  const isOpen = isAutoExpanded || open;
 
   if (!hasChildren) {
     const leafTo = node.to ?? '/app';
@@ -424,10 +415,10 @@ function TreeNode({ node, collapsed, level }: { node: NavNode; collapsed: boolea
   }
 
   const isNodeActive = false;
-  const shouldShowCollapsedChildrenState = collapsed && open;
+  const shouldShowCollapsedChildrenState = collapsed && isOpen;
 
   return (
-    <Collapsible open={open} onOpenChange={(next) => !collapsed && setOpen(next)}>
+    <Collapsible open={isOpen} onOpenChange={(next) => !collapsed && setOpen(next)}>
       <CollapsibleTrigger asChild>
         <button
           type="button"
@@ -441,7 +432,7 @@ function TreeNode({ node, collapsed, level }: { node: NavNode; collapsed: boolea
           <div className={`w-full ${collapsed ? "flex flex-col items-center justify-center gap-1" : "flex items-center gap-2"}`}>
             {!collapsed && (
               <span className={isNodeActive ? "text-red-600 flex items-center" : "text-muted-foreground flex items-center"}>
-                {open ? (
+                {isOpen ? (
                   <ChevronDown className="w-4 h-4" />
                 ) : (
                   <ChevronRight className="w-4 h-4" />

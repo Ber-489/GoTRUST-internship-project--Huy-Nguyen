@@ -35,6 +35,7 @@ global using EduPay.Application.Features.Teachers.Dtos;
 global using EduPay.Application.Features.Teachers.Queries;
 
 global using EduPay.Application.Common.Logging;
+global using EduPay.Application.Common.Exceptions;
 global using EduPay.Application.Common.Interfaces;
 global using EduPay.Application.Common.Behaviors;
 global using EduPay.Application.Common.Models;
@@ -71,5 +72,4 @@ global using EduPay.Domain.Enums;
 global using EduPay.Infrastructure.Data;
 global using EduPay.Infrastructure.Security;
 global using EduPay.Infrastructure.Reporting.StudentList;
-
 

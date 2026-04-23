@@ -62,7 +62,6 @@ export function ResetPasswordPage() {
           : 'Thao tác thất bại';
       setSubmitError(message);
       toast.error(message);
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });

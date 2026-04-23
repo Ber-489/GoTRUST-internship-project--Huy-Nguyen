@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
-import { classService } from "@/services/classService";
-import { gradeService } from "@/services/gradeService";
+import { classService, type ClassRoom } from "@/services/classService";
+import { gradeService, type GradeLevel } from "@/services/gradeService";
 import { teacherService } from "@/services/teacherService";
 import { useAcademicYear } from "@/contexts/academic-year-context";
 import { useGlobalSearch } from "@/contexts/global-search-context";
@@ -46,7 +46,7 @@ export function ClassesPage() {
   const [q, setQ] = useState("");
   const [gradeId, setGradeId] = useState("");
   const [editOpen, setEditOpen] = useState(false);
-  const [editingClass, setEditingClass] = useState<any | null>(null);
+  const [editingClass, setEditingClass] = useState<ClassRoom | null>(null);
   const navigate = useNavigate();
   const { selectedAcademicYearId } = useAcademicYear();
   const { globalSearch } = useGlobalSearch();
@@ -62,7 +62,7 @@ export function ClassesPage() {
     return data?.detail ?? data?.message ?? fallback;
   };
 
-  const openEditDialog = (item: any) => {
+  const openEditDialog = (item: ClassRoom) => {
     setEditingClass(item);
     setEditOpen(true);
   };
@@ -93,9 +93,9 @@ export function ClassesPage() {
 
   const items = useMemo(() => {
     const next = [...(data?.items ?? [])];
-    next.sort((a: any, b: any) => {
-      const ka = getGradeSortKey(a?.name);
-      const kb = getGradeSortKey(b?.name);
+    next.sort((a: ClassRoom, b: ClassRoom) => {
+      const ka = getGradeSortKey(a.name);
+      const kb = getGradeSortKey(b.name);
 
       if (ka.hasNumber && kb.hasNumber && ka.number !== kb.number) return ka.number - kb.number;
       if (ka.hasNumber !== kb.hasNumber) return ka.hasNumber ? -1 : 1;
@@ -105,9 +105,9 @@ export function ClassesPage() {
   }, [data?.items]);
   const grades = useMemo(() => {
     const next = [...(gradeData?.items ?? [])];
-    next.sort((a: any, b: any) => {
-      const ka = getGradeSortKey(a?.name);
-      const kb = getGradeSortKey(b?.name);
+    next.sort((a: GradeLevel, b: GradeLevel) => {
+      const ka = getGradeSortKey(a.name);
+      const kb = getGradeSortKey(b.name);
 
       if (ka.hasNumber && kb.hasNumber && ka.number !== kb.number) return ka.number - kb.number;
       if (ka.hasNumber !== kb.hasNumber) return ka.hasNumber ? -1 : 1;

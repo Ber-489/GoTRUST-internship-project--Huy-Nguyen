@@ -57,7 +57,6 @@ export function OtpPage() {
           : 'Mã OTP không chính xác, vui lòng kiểm tra lại';
       setError(message);
       toast.error(message);
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });

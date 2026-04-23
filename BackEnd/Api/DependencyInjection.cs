@@ -32,9 +32,6 @@ public static class DependencyInjection
             });
         });
 
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<AssemblyMarker>());
-        services.AddValidatorsFromAssemblyContaining<AssemblyMarker>();
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddCarter();
 
         var jwt = configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();

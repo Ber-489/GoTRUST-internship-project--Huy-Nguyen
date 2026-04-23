@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
@@ -230,15 +230,6 @@ export function StudentsPage() {
     placeholderData: keepPreviousData,
   });
   const isInitialLoading = isLoading && !data;
-
-  useEffect(() => {
-    if (pageNumber !== 1) {
-      setPageNumber(1);
-    }
-    if (goToPage !== '1') {
-      setGoToPage('1');
-    }
-  }, [deferredQ, status, classFilter, selectedAcademicYearId, branchFilterId, pageNumber, goToPage]);
 
   const { data: classesData } = useQuery({
     queryKey: ['student-classes', selectedAcademicYearId, branchFilterId],
@@ -524,7 +515,11 @@ export function StudentsPage() {
               <Input
                 className="h-10 bg-white pl-9"
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPageNumber(1);
+                  setGoToPage('1');
+                }}
                 placeholder="Tìm kiếm học sinh..."
               />
             </div>
@@ -725,6 +720,7 @@ export function StudentsPage() {
               const nextPage = Number(goToPage);
               if (nextPage >= 1 && nextPage <= totalPages) {
                 setPageNumber(nextPage);
+                setGoToPage(String(nextPage));
               }
             }}
             className="h-8 w-16 rounded-md border px-2"

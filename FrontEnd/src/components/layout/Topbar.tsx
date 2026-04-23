@@ -61,7 +61,7 @@ export function Topbar() {
         branchId: selectedBranchId || undefined,
       }),
   });
-  const years = yearsQuery.data ?? [];
+  const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data]);
 
   const { selectedAcademicYearId, setSelectedAcademicYearId } =
     useAcademicYear();

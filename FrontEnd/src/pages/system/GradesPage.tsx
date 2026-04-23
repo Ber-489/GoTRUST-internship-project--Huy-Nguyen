@@ -94,7 +94,6 @@ export function GradesPage() {
     },
     onError: (e) => {
       toast.error(getErrorMessage(e, 'Thêm thất bại'));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -114,7 +113,6 @@ export function GradesPage() {
     },
     onError: (e) => {
       toast.error(getErrorMessage(e, 'Cập nhật thất bại'));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -133,7 +131,6 @@ export function GradesPage() {
     },
     onError: (e) => {
       toast.error(getErrorMessage(e, 'Xóa thất bại'));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -199,7 +196,9 @@ export function GradesPage() {
                   <div className="text-sm font-medium">Trạng thái</div>
                   <Select
                     value={draft.status}
-                    onValueChange={(value) => setDraft((p) => ({ ...p, status: value as any }))}
+                    onValueChange={(value) =>
+                      setDraft((p) => ({ ...p, status: value as GradeLevel['status'] }))
+                    }
                   >
                     <SelectTrigger className="h-10 w-full bg-white">
                       <SelectValue placeholder="Chọn trạng thái" />

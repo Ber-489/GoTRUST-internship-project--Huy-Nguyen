@@ -33,6 +33,19 @@ public sealed class ExceptionHandlingMiddleware : IMiddleware
                 Extensions = { ["errors"] = errors }
             });
         }
+        catch (AppException ex)
+        {
+            _logger.LogWarning(ex, "Application error: {Code}", ex.Code);
+
+            context.Response.StatusCode = ex.StatusCode;
+            await context.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = ex.Code,
+                Status = ex.StatusCode,
+                Detail = ex.Message,
+                Extensions = { ["code"] = ex.Code }
+            });
+        }
         catch (KeyNotFoundException ex)
         {
             _logger.LogWarning(ex, "Not found");
@@ -43,6 +56,19 @@ public sealed class ExceptionHandlingMiddleware : IMiddleware
                 Title = "Not found",
                 Status = (int)HttpStatusCode.NotFound,
                 Detail = ex.Message
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning(ex, "Unauthorized");
+
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            await context.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = "UNAUTHORIZED",
+                Status = (int)HttpStatusCode.Unauthorized,
+                Detail = ex.Message,
+                Extensions = { ["code"] = "UNAUTHORIZED" }
             });
         }
         catch (InvalidOperationException ex)

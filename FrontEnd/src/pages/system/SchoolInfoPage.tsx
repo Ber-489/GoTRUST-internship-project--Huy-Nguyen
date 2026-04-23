@@ -165,7 +165,6 @@ export function SchoolInfoPage() {
     onError: (e) => {
       setMainFieldErrors(getFieldErrors(e, "school"));
       toast.error(getErrorMessage(e, "Lưu thất bại"));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -189,7 +188,6 @@ export function SchoolInfoPage() {
     onError: (e) => {
       setBranchFieldErrors(getFieldErrors(e, "branch"));
       toast.error(getErrorMessage(e, "Lưu cơ sở thất bại"));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });
@@ -202,7 +200,6 @@ export function SchoolInfoPage() {
     },
     onError: (e) => {
       toast.error(getErrorMessage(e, "Xóa cơ sở thất bại"));
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });

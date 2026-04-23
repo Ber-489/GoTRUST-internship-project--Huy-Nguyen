@@ -35,7 +35,6 @@ export function ForgotPasswordPage() {
           : 'Gửi OTP thất bại';
       setError(message);
       toast.error(message);
-      // eslint-disable-next-line no-console
       console.error(e);
     },
   });

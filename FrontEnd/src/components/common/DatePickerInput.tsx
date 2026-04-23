@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -68,31 +68,33 @@ export function DatePickerInput({
   placeholder = 'Chọn ngày',
   className,
 }: DatePickerInputProps) {
-  const [open, setOpen] = useState(false);
-  const [visibleMonth, setVisibleMonth] = useState(() => parseIsoDate(value) ?? new Date());
-
-  useEffect(() => {
-    const parsed = parseIsoDate(value);
-    if (parsed) {
-      setVisibleMonth(parsed);
-    }
-  }, [value]);
-
   const selectedDate = parseIsoDate(value);
+  const today = new Date();
+  const [open, setOpen] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState(() => selectedDate ?? today);
+
   const displayValue = formatDisplayDate(value);
   const days = useMemo(() => getMonthMatrix(visibleMonth), [visibleMonth]);
   const monthLabel = visibleMonth.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' });
-  const today = new Date();
   const currentYear = today.getFullYear();
   const selectedYear = selectedDate?.getFullYear() ?? visibleMonth.getFullYear();
-  const yearOptions = useMemo(() => {
-    const startYear = Math.min(currentYear - 80, selectedYear - 20);
-    const endYear = Math.max(currentYear + 10, selectedYear + 5);
-    return Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index);
-  }, [currentYear, selectedYear]);
+  const startYear = Math.min(currentYear - 80, selectedYear - 20);
+  const endYear = Math.max(currentYear + 10, selectedYear + 5);
+  const yearOptions = Array.from(
+    { length: endYear - startYear + 1 },
+    (_, index) => startYear + index,
+  );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (nextOpen) {
+          setVisibleMonth(selectedDate ?? new Date());
+        }
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           type="button"

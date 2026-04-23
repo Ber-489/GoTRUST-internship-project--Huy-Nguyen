@@ -55,7 +55,6 @@ export function LoginPage() {
           : 'Đăng nhập thất bại';
       toast.error(message);
       // For debugging, log full error in console.
-      // eslint-disable-next-line no-console
       console.error(err);
     },
   });

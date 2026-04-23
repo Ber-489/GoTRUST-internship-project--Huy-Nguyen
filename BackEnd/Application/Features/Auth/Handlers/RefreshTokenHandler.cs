@@ -29,7 +29,7 @@ public class RefreshTokenHandler : IRequestHandler<RefreshTokenCommand, TokenRes
         if (storedToken == null || storedToken.ExpiresAt < DateTime.UtcNow)
         {
             _logger.Warning("Invalid or expired refresh token");
-            throw new UnauthorizedAccessException("Invalid or expired refresh token.");
+            throw new UnauthorizedException("Invalid or expired refresh token.");
         }
 
         var user = storedToken.User;
