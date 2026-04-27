@@ -16,12 +16,14 @@ public sealed class EduPayReportProviderAsync : IReportProviderAsync, IReportPro
         if (reportName is null)
             reportName = "StudentList";
 
+        var filter = StudentReportExportFilterParser.FromReportUrl(id);
+
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
 
         var (schoolName, filterCaption, rows) = await StudentListReportDataLoader.LoadAsync(
             db,
-            new StudentReportExportFilter(),
+            filter,
             CancellationToken.None);
 
         return StudentListReportFactory.Create(rows, schoolName, filterCaption);

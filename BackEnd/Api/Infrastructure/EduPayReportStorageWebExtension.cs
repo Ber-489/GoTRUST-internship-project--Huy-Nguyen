@@ -24,8 +24,24 @@ public sealed class EduPayReportStorageWebExtension : ReportStorageWebExtension
     public override byte[] GetData(string url)
     {
         var reportName = NormalizeReportName(url) ?? "StudentList";
-        var path = EnsureLayoutFile(reportName);
-        return File.ReadAllBytes(path);
+        if (!reportName.Equals("StudentList", StringComparison.OrdinalIgnoreCase))
+        {
+            var path = EnsureLayoutFile(reportName);
+            return File.ReadAllBytes(path);
+        }
+
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var filter = StudentReportExportFilterParser.FromReportUrl(url);
+        var (schoolName, filterCaption, rows) = StudentListReportDataLoader
+            .LoadAsync(db, filter, CancellationToken.None)
+            .GetAwaiter()
+            .GetResult();
+
+        using var report = StudentListReportFactory.Create(rows, schoolName, filterCaption);
+        using var stream = new MemoryStream();
+        report.SaveLayoutToXml(stream);
+        return stream.ToArray();
     }
 
     public override Dictionary<string, string> GetUrls()

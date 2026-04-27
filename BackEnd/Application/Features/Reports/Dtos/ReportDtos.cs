@@ -41,10 +41,15 @@ public class ClassReportDto
     public int StudentCount { get; set; }
 }
 
-/// DTO tổng hợp danh sách các loại báo cáo
-public class ReportListDto
+public sealed class ReportFilterOptionDto
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Category { get; set; } = string.Empty;
+}
+
+public sealed class StudentReportFilterOptionsDto
+{
+    public List<ReportFilterOptionDto> Grades { get; set; } = [];
+    public List<ReportFilterOptionDto> Classes { get; set; } = [];
+    public List<ReportFilterOptionDto> Statuses { get; set; } = [];
 }

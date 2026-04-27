@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reportService } from '@/services/reportService';
+import { academicYearService } from '@/services/academicYearService';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useBranchScope } from '@/contexts/branch-scope-context';
+import { useAcademicYear } from '@/contexts/academic-year-context';
 import {
   Select,
   SelectContent,
@@ -28,21 +31,75 @@ import { WebDocumentReportViewer } from '@/pages/reports/WebDocumentReportViewer
  * - Right: report filters and preview placeholder
  */
 export function ReportsPage() {
+  const { selectedBranchId } = useBranchScope();
+  const { selectedAcademicYearId } = useAcademicYear();
   const [q, setQ] = useState('');
   const [activeReportId] = useState('student-list');
-  const [academicYear, setAcademicYear] = useState('2025-2026');
-  const [grade, setGrade] = useState('all');
-  const [className, setClassName] = useState('all');
-  const [learningStatus, setLearningStatus] = useState('all');
+  const [reportAcademicYearId, setReportAcademicYearId] = useState('');
+  const [reportGradeId, setReportGradeId] = useState('all');
+  const [reportClassId, setReportClassId] = useState('all');
+  const [reportLearningStatus, setReportLearningStatus] = useState('all');
   const [expanded, setExpanded] = useState<string | null>('student');
+  const branchFilterId = selectedBranchId || undefined;
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['reports'],
-    queryFn: () => reportService.getReports(),
-    placeholderData: (prev) => prev,
+  const { data: academicYears = [], isLoading: isAcademicYearsLoading } = useQuery({
+    queryKey: ['report-academic-years', branchFilterId],
+    queryFn: () => academicYearService.getAcademicYears({ branchId: branchFilterId }),
   });
 
-  const isInitialLoading = isLoading && !data;
+  const academicYearId = useMemo(() => {
+    if (academicYears.length === 0) {
+      return '';
+    }
+
+    if (reportAcademicYearId && academicYears.some((item) => item.id === reportAcademicYearId)) {
+      return reportAcademicYearId;
+    }
+
+    return (
+      (selectedAcademicYearId && academicYears.some((item) => item.id === selectedAcademicYearId)
+        ? selectedAcademicYearId
+        : null)
+      ?? academicYears.find((item) => item.isCurrent)?.id
+      ?? academicYears[0]?.id
+      ?? ''
+    );
+  }, [academicYears, reportAcademicYearId, selectedAcademicYearId]);
+
+  const { data: filterOptions, isLoading: isFiltersLoading } = useQuery({
+    queryKey: ['report-student-filters', branchFilterId, academicYearId, reportGradeId, reportClassId],
+    queryFn: () =>
+      reportService.getStudentFilterOptions({
+        branchId: branchFilterId,
+        academicYearId: academicYearId || undefined,
+        gradeId: reportGradeId !== 'all' ? reportGradeId : undefined,
+        classId: reportClassId !== 'all' ? reportClassId : undefined,
+      }),
+    enabled: Boolean(academicYearId),
+  });
+
+  const gradeId = filterOptions?.grades.some((item) => item.id === reportGradeId)
+    ? reportGradeId
+    : 'all';
+  const classId = filterOptions?.classes.some((item) => item.id === reportClassId)
+    ? reportClassId
+    : 'all';
+  const learningStatus = filterOptions?.statuses.some((item) => item.id === reportLearningStatus)
+    ? reportLearningStatus
+    : 'all';
+
+  const reportUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    if (branchFilterId) params.set('branchId', branchFilterId);
+    if (academicYearId) params.set('academicYearId', academicYearId);
+    if (gradeId !== 'all') params.set('gradeId', gradeId);
+    if (classId !== 'all') params.set('classId', classId);
+    if (learningStatus !== 'all') params.set('status', learningStatus);
+    const query = params.toString();
+    return query ? `StudentList?${query}` : 'StudentList';
+  }, [branchFilterId, academicYearId, gradeId, classId, learningStatus]);
+
+  const isInitialLoading = isAcademicYearsLoading || (Boolean(academicYearId) && isFiltersLoading);
 
   if (isInitialLoading) return <div>Đang tải...</div>;
 
@@ -171,13 +228,24 @@ export function ReportsPage() {
                 {/* Niên khoá */}
                 <div className="min-w-0 space-y-1">
                   <div className="text-xs text-muted-foreground">Niên khoá</div>
-                  <Select value={academicYear} onValueChange={setAcademicYear}>
+                  <Select
+                    value={academicYearId}
+                    onValueChange={(value) => {
+                      setReportAcademicYearId(value);
+                      setReportGradeId('all');
+                      setReportClassId('all');
+                      setReportLearningStatus('all');
+                    }}
+                  >
                     <SelectTrigger className="h-9 w-full bg-white">
                       <SelectValue placeholder="Niên khoá" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      <SelectItem value="2025-2026">Năm 2025-2026</SelectItem>
-                      <SelectItem value="2024-2025">Năm 2024-2025</SelectItem>
+                      {academicYears.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -185,15 +253,24 @@ export function ReportsPage() {
                 {/* Khối */}
                 <div className="min-w-0 space-y-1">
                   <div className="text-xs text-muted-foreground">Khối</div>
-                  <Select value={grade} onValueChange={setGrade}>
+                  <Select
+                    value={gradeId}
+                    onValueChange={(value) => {
+                      setReportGradeId(value);
+                      setReportClassId('all');
+                    }}
+                    disabled={!academicYearId || !filterOptions?.grades.length}
+                  >
                     <SelectTrigger className="h-9 w-full bg-white">
                       <SelectValue placeholder="Khối" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      <SelectItem value="all">Khối</SelectItem>
-                      <SelectItem value="1">Khối 1</SelectItem>
-                      <SelectItem value="2">Khối 2</SelectItem>
-                      <SelectItem value="3">Khối 3</SelectItem>
+                      <SelectItem value="all">Tất cả khối</SelectItem>
+                      {filterOptions?.grades.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -201,15 +278,21 @@ export function ReportsPage() {
                 {/* Lớp */}
                 <div className="min-w-0 space-y-1">
                   <div className="text-xs text-muted-foreground">Lớp</div>
-                  <Select value={className} onValueChange={setClassName}>
+                  <Select
+                    value={classId}
+                    onValueChange={setReportClassId}
+                    disabled={!academicYearId || !filterOptions?.classes.length}
+                  >
                     <SelectTrigger className="h-9 w-full bg-white">
                       <SelectValue placeholder="Lớp" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      <SelectItem value="all">Lớp</SelectItem>
-                      <SelectItem value="1a1">Lớp 1A1</SelectItem>
-                      <SelectItem value="1a2">Lớp 1A2</SelectItem>
-                      <SelectItem value="2a1">Lớp 2A1</SelectItem>
+                      <SelectItem value="all">Tất cả lớp</SelectItem>
+                      {filterOptions?.classes.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -217,15 +300,21 @@ export function ReportsPage() {
                 {/* Tình trạng học */}
                 <div className="min-w-0 space-y-1">
                   <div className="text-xs text-muted-foreground">Tình trạng học</div>
-                  <Select value={learningStatus} onValueChange={setLearningStatus}>
+                  <Select
+                    value={learningStatus}
+                    onValueChange={setReportLearningStatus}
+                    disabled={!academicYearId || !filterOptions?.statuses.length}
+                  >
                     <SelectTrigger className="h-9 w-full bg-white">
                       <SelectValue placeholder="Tình trạng học" />
                     </SelectTrigger>
                     <SelectContent className="bg-white">
-                      <SelectItem value="all">Tình trạng học</SelectItem>
-                      <SelectItem value="active">Đang học</SelectItem>
-                      <SelectItem value="inactive">Đã nghỉ</SelectItem>
-                      <SelectItem value="suspended">Tạm dừng</SelectItem>
+                      <SelectItem value="all">Tất cả tình trạng</SelectItem>
+                      {filterOptions?.statuses.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -236,7 +325,7 @@ export function ReportsPage() {
 
           <div className="rounded-md border bg-white shadow-sm">
             <WebDocumentReportViewer
-              reportUrl="StudentList"
+              reportUrl={reportUrl}
               height={920}
               className="bg-white"
             />

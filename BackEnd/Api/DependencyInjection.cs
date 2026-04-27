@@ -75,9 +75,12 @@ public static class DependencyInjection
         services.AddTransient<ExceptionHandlingMiddleware>();
         services.AddHostedService<DbSeederHostedService>();
 
+        DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(System.Data.DataTable));
+        DevExpress.Utils.BindToTypePolicy.RegisterTrustedType(typeof(System.Data.DataTable));
         services.ConfigureReportingServices(static configurator => configurator.UseAsyncEngine());
         services.AddDevExpressControls();
         services.AddSingleton<EduPayReportStorageWebExtension>();
+        services.AddSingleton<IWebDocumentViewerReportResolver, EduPayWebDocumentViewerReportResolver>();
 
         return services;
     }

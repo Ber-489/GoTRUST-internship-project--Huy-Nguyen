@@ -331,7 +331,7 @@ export function ClassesPage() {
                   type="number"
                   value={editingClass.grade}
                   onChange={(e) =>
-                    setEditingClass({ ...editingClass, grade: e.target.value })
+                    setEditingClass({ ...editingClass, grade: Number(e.target.value) })
                   }
                   className="mt-1"
                 />

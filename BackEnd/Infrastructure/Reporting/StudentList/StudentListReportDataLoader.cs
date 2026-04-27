@@ -10,20 +10,35 @@ public static class StudentListReportDataLoader
     {
         filter ??= new StudentReportExportFilter();
 
-        var rootSchool = await db.Schools.AsNoTracking()
-            .Where(s => !s.IsDeleted && s.IsPrimary)
-            .OrderBy(s => s.Name)
-            .FirstOrDefaultAsync(cancellationToken)
-            ?? await db.Schools.AsNoTracking()
-                .Where(s => !s.IsDeleted)
-                .OrderBy(s => s.Name)
+        string schoolName;
+        if (filter.BranchId.HasValue)
+        {
+            var scopeId = filter.BranchId.Value;
+            var branchName = await db.Branches.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.Id == scopeId)
+                .Select(b => b.Name)
                 .FirstOrDefaultAsync(cancellationToken);
 
-        var schoolName = rootSchool?.Name ?? "Nhà trường";
+            schoolName = !string.IsNullOrWhiteSpace(branchName)
+                ? branchName
+                : await ResolveDefaultSchoolNameAsync(db, cancellationToken);
+        }
+        else
+        {
+            schoolName = await ResolveDefaultSchoolNameAsync(db, cancellationToken);
+        }
 
         var query = db.Students.AsNoTracking()
             .Include(s => s.ClassRoom)
             .Where(s => !s.IsDeleted && s.ClassRoomId != null);
+
+        if (filter.BranchId.HasValue)
+        {
+            var scopeId = filter.BranchId.Value;
+            query = query.Where(s => s.ClassRoom != null
+                && (s.ClassRoom.BranchId == scopeId
+                    || db.Branches.Any(b => b.Id == s.ClassRoom.BranchId && b.SchoolId == scopeId)));
+        }
 
         if (filter.AcademicYearId.HasValue)
         {
@@ -97,13 +112,30 @@ public static class StudentListReportDataLoader
         return (schoolName, filterCaption, rows);
     }
 
+    private static async Task<string> ResolveDefaultSchoolNameAsync(
+        IAppDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var rootSchool = await db.Schools.AsNoTracking()
+            .Where(s => !s.IsDeleted && s.IsPrimary)
+            .OrderBy(s => s.Name)
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? await db.Schools.AsNoTracking()
+                .Where(s => !s.IsDeleted)
+                .OrderBy(s => s.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        return rootSchool?.Name ?? "Nhà trường";
+    }
+
     private static string BuildFilterCaption(StudentReportExportFilter f)
     {
-        if (!f.AcademicYearId.HasValue && !f.GradeId.HasValue && !f.ClassId.HasValue &&
+        if (!f.BranchId.HasValue && !f.AcademicYearId.HasValue && !f.GradeId.HasValue && !f.ClassId.HasValue &&
             string.IsNullOrWhiteSpace(f.Status))
             return "Tất cả";
 
         var parts = new List<string>();
+        if (f.BranchId.HasValue) parts.Add("Theo cơ sở");
         if (f.ClassId.HasValue) parts.Add("Theo lớp");
         else if (f.GradeId.HasValue) parts.Add("Theo khối");
         if (f.AcademicYearId.HasValue) parts.Add("Theo năm học");

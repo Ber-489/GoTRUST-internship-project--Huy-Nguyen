@@ -27,10 +27,11 @@ public class GetReportsEndpoint : ICarterModule
                 if (type.Equals("student-pdf", StringComparison.OrdinalIgnoreCase))
                 {
                     var filter = new StudentReportExportFilter(
+                        request.BranchId,
                         request.AcademicYearId,
                         request.GradeId,
                         request.ClassId,
-                        null);
+                        request.Status);
                     var bytes = await reportExport.ExportStudentReportAsync(filter, "pdf");
                     return Results.File(bytes, "application/pdf", "danh-sach-hoc-sinh.pdf");
                 }
@@ -89,7 +90,11 @@ public class GetReportsRequest
 
     public Guid? AcademicYearId { get; set; }
 
+    public Guid? BranchId { get; set; }
+
     public Guid? GradeId { get; set; }
 
     public Guid? ClassId { get; set; }
+
+    public string? Status { get; set; }
 }

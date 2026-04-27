@@ -24,17 +24,6 @@ export function getAccessToken(): string | null {
   return getStoredValue(ACCESS_TOKEN_KEY);
 }
 
-/** Legacy helper: always writes access token to localStorage. Prefer saveTokens(). */
-export function setAccessToken(token: string): void {
-  clearStoredValue(ACCESS_TOKEN_KEY);
-  localStorage.setItem(ACCESS_TOKEN_KEY, token);
-}
-
-/** Clear access token only */
-export function clearAccessToken(): void {
-  clearStoredValue(ACCESS_TOKEN_KEY);
-}
-
 /** Save both access and refresh tokens */
 export function saveTokens(
   accessToken: string,

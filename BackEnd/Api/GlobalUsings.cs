@@ -20,6 +20,7 @@ global using EduPay.Application.Features.Grades.Commands;
 global using EduPay.Application.Features.Grades.Dtos;
 global using EduPay.Application.Features.Grades.Queries;
 
+global using EduPay.Application.Features.Reports.Dtos;
 global using EduPay.Application.Features.Reports.Queries;
 
 global using EduPay.Application.Features.School.Commands;
@@ -61,6 +62,7 @@ global using DevExpress.AspNetCore.Reporting.WebDocumentViewer;
 global using DevExpress.AspNetCore.Reporting.WebDocumentViewer.Native.Services;
 global using DevExpress.AspNetCore;
 global using DevExpress.AspNetCore.Reporting;
+global using DevExpress.XtraReports.Web.WebDocumentViewer;
 
 global using System.ComponentModel.DataAnnotations;
 global using System.Net;
@@ -72,4 +74,3 @@ global using EduPay.Domain.Enums;
 global using EduPay.Infrastructure.Data;
 global using EduPay.Infrastructure.Security;
 global using EduPay.Infrastructure.Reporting.StudentList;
-

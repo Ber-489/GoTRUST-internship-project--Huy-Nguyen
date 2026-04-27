@@ -5,9 +5,37 @@ export type ReportItem = {
   name: string;
 };
 
+export type ReportFilterOption = {
+  id: string;
+  name: string;
+};
+
+export type StudentReportFilterOptions = {
+  grades: ReportFilterOption[];
+  classes: ReportFilterOption[];
+  statuses: ReportFilterOption[];
+};
+
 export const reportService = {
   async getReports(): Promise<ReportItem[]> {
     const res = await http.get('/reports');
+    return res.data;
+  },
+
+  async getStudentFilterOptions(params: {
+    branchId?: string;
+    academicYearId?: string;
+    gradeId?: string;
+    classId?: string;
+  }): Promise<StudentReportFilterOptions> {
+    const res = await http.get('/reports/student-filters', {
+      params: {
+        branchId: params.branchId,
+        academicYearId: params.academicYearId,
+        gradeId: params.gradeId,
+        classId: params.classId,
+      },
+    });
     return res.data;
   },
 
@@ -16,4 +44,3 @@ export const reportService = {
     return res.data;
   },
 };
-
